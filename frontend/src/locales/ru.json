@@ -275,6 +275,7 @@
     "noTracksDescription": "В этом альбоме пока нет доступных треков.",
     "notFound": "Альбом не найден",
     "removedBadge": "Удалён из YouTube Music",
+    "removedTag": "Удалён",
     "removedNote": "Отсутствует в YouTube Music с {date}, и ничто его не заменило. Файлы остаются в библиотеке; для него больше ничего не скачивается."
   },
   "lyrics": {

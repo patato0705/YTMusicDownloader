@@ -263,6 +263,7 @@
     "noTracksDescription": "このアルバムにはまだ利用できる曲がありません。",
     "notFound": "アルバムが見つかりません",
     "removedBadge": "YouTube Music から削除",
+    "removedTag": "削除済み",
     "removedNote": "{date} から YouTube Music になく、代わりのものもありません。ファイルはライブラリに残りますが、これ以上ダウンロードされることはありません。"
   },
   "lyrics": {

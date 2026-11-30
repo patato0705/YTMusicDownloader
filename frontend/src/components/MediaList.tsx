@@ -86,6 +86,8 @@ interface MediaRowProps {
   date?: string | null;
   /** Why this item is in the results when it didn't match by name (e.g. a track inside it did) */
   matchHint?: string;
+  /** A state besides the download status (a MediaTag: excluded, removed from YouTube Music) */
+  tag?: React.ReactNode;
   /** Page the row opens: renders a real link (middle-click, open in new tab) */
   to?: string;
   onClick?: () => void;
@@ -117,6 +119,7 @@ export const MediaRow: React.FC<MediaRowProps> = ({
   tracksDownloaded,
   date,
   matchHint,
+  tag,
   to,
   onClick,
   titleAction,
@@ -171,6 +174,7 @@ export const MediaRow: React.FC<MediaRowProps> = ({
               {shownTitle}
             </h3>
             {titleAction && <div className="relative z-10 shrink-0 -my-1 pointer-events-auto">{titleAction}</div>}
+            {tag && <div className="shrink-0">{tag}</div>}
           </div>
           <p className="text-xs text-muted-foreground truncate lg:hidden">
             {!isArtist && subtitleNode}

@@ -22,6 +22,7 @@ import { PlaylistBadges, usePlaylistStats } from '../components/playlists/Playli
 import { formatDuration, formatDurationLong, apiErrorMessage, createMemoryCache, artistPath, albumPath } from '../utils';
 import { useHistoryState } from '../hooks/useHistoryState';
 import { Icon } from '../components/ui/icons';
+import { MediaTag } from '../components/ui/MediaTag';
 
 /** Shown in a column with nothing to show */
 const NONE = '-';
@@ -538,11 +539,7 @@ export default function PlaylistImport(): JSX.Element {
 
   const listClass = 'glass rounded-2xl overflow-hidden';
   // Left out of the bulk buttons; its own button still brings it back
-  const excludedPill = (
-    <span className="shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium border border-dashed border-slate-400/50 dark:border-white/20 text-muted-foreground">
-      {t('exclusion.badge')}
-    </span>
-  );
+  const excludedPill = <MediaTag kind="excluded" className="shrink-0" />;
 
   return (
     <div className="space-y-8 pb-12">

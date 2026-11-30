@@ -267,6 +267,7 @@
     "noTracksDescription": "This album doesn't have any tracks available yet.",
     "notFound": "Album not found",
     "removedBadge": "Removed from YouTube Music",
+    "removedTag": "Removed",
     "removedNote": "No longer on YouTube Music since {date}, and nothing replaced it. Its files stay in the library; nothing more is downloaded for it."
   },
   "lyrics": {

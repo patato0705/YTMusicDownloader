@@ -263,6 +263,7 @@
     "noTracksDescription": "这张专辑暂时没有可用的歌曲。",
     "notFound": "未找到专辑",
     "removedBadge": "已从 YouTube Music 下架",
+    "removedTag": "已下架",
     "removedNote": "自 {date} 起已不在 YouTube Music 上，也没有替代版本。文件仍保留在音乐库中；不会再为它下载任何内容。"
   },
   "lyrics": {
