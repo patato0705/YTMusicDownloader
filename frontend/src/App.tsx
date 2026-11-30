@@ -1,4 +1,5 @@
 // src/App.tsx
+import type { JSX } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 

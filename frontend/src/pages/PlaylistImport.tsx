@@ -1,5 +1,6 @@
 // src/pages/PlaylistImport.tsx
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import type { JSX } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useI18n } from '../contexts/I18nContext';
 import { useAuth } from '../contexts/AuthContext';

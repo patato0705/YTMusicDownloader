@@ -26,7 +26,7 @@ interface DropdownOptions {
    * An element whose left and right edges the menu stays within (e.g. the
    * page's content column), instead of the screen's. A wider menu is narrowed.
    */
-  bounds?: RefObject<HTMLElement>;
+  bounds?: RefObject<HTMLElement | null>;
   /**
    * The button is in the page, not in fixed chrome like the navbar: the menu
    * is placed in page coordinates (add `absolute` rather than `fixed`) and

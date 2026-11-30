@@ -78,8 +78,8 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabi
  */
 function useMenuFocus(
   open: boolean,
-  menuRef: RefObject<HTMLElement>,
-  buttonRef: RefObject<HTMLElement>,
+  menuRef: RefObject<HTMLElement | null>,
+  buttonRef: RefObject<HTMLElement | null>,
   initial: (menu: HTMLElement) => HTMLElement | null,
 ) {
   const initialRef = useRef(initial);
@@ -450,7 +450,7 @@ interface LibraryFilterControlProps {
   sort: LibrarySort;
   onSortChange: (sort: LibrarySort) => void;
   /** The popover opens from the button's left edge and stays within this element's sides */
-  boundsRef?: RefObject<HTMLElement>;
+  boundsRef?: RefObject<HTMLElement | null>;
 }
 
 export const LibraryFilterControl: React.FC<LibraryFilterControlProps> = ({

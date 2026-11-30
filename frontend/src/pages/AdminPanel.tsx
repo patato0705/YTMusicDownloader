@@ -1,5 +1,6 @@
 // src/pages/AdminPanel.tsx
 import { useState, useEffect } from 'react';
+import type { JSX } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useI18n } from '../contexts/I18nContext';
 import { useFeatures } from '../contexts/FeaturesContext';
