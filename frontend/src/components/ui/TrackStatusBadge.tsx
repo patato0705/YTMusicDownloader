@@ -4,6 +4,7 @@ import { useI18n } from '../../contexts/I18nContext';
 import { Pill } from './Pill';
 import type { Track } from '../../types';
 import { ICON_PATHS } from './icons';
+import { OUT_TONE } from './MediaTag';
 
 interface TrackStatusBadgeProps {
   track: Track;
@@ -30,7 +31,7 @@ export const TrackStatusBadge: React.FC<TrackStatusBadgeProps> = ({ track, downl
     if (track.removed_at) {
       const date = new Date(track.removed_at).toLocaleDateString(formatLocale);
       return {
-        tone: 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-400/40 dark:border-slate-500/40 border-dashed',
+        tone: OUT_TONE,
         icon: ICON_PATHS.info,
         label: t('album.trackStatus.removed'),
         title: t(track.status === 'done' ? 'album.removedKept' : 'album.removedNotDownloaded', { date }),

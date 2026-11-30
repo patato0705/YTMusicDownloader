@@ -10,6 +10,7 @@ import { deleteLibraryArtist } from '../api/library';
 import { getImageUrl } from '../api/media';
 import { useLikeSync } from '../hooks/useLikeSync';
 import { MEDIA_GRID, MediaCard } from '../components/MediaCard';
+import { MediaTag } from '../components/ui/MediaTag';
 import { Artwork } from '../components/ui/Artwork';
 import { Button } from '../components/ui/Button';
 import { BackButton } from '../components/ui/BackButton';
@@ -194,8 +195,10 @@ export default function Artist(): JSX.Element {
             albumType={album.type}
             year={album.year ?? undefined}
             mediaStatus={getAlbumStatus(album, downloadsPausedUntil !== null)}
-            // Deleted from the library: its page says what that means
-            matchHint={album.removed_at ? t('album.removedBadge') : album.excluded ? t('exclusion.badge') : undefined}
+            // Its page says what that means
+            tag={album.removed_at
+              ? <MediaTag kind="removed" />
+              : album.excluded ? <MediaTag kind="excluded" title={t('exclusion.album')} /> : undefined}
             to={albumPath(album.id)}
           />
         ))}

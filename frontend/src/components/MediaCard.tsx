@@ -31,6 +31,8 @@ interface MediaCardProps {
   mediaStatus?: MediaStatus;
   /** Why this item is in the results when it didn't match by name (e.g. a track inside it did) */
   matchHint?: string;
+  /** A state besides the download status (a MediaTag: excluded, removed from YouTube Music) */
+  tag?: React.ReactNode;
   /** Page the card opens: renders a real link (middle-click, open in new tab) */
   to?: string;
   onClick?: () => void;
@@ -162,6 +164,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
   year,
   mediaStatus,
   matchHint,
+  tag,
   to,
   onClick,
   titleAction,
@@ -251,6 +254,8 @@ export const MediaCard: React.FC<MediaCardProps> = ({
               {typeLabel}
             </p>
           )}
+
+          {tag && <div className="pt-1">{tag}</div>}
 
           {matchHint && (
             <p className="text-xs text-accent-600 dark:text-accent-400 truncate" title={matchHint}>

@@ -30,6 +30,7 @@ import { useProgressiveList } from '../hooks/useProgressiveList';
 import { useHistoryState } from '../hooks/useHistoryState';
 import { useLikeSync } from '../hooks/useLikeSync';
 import { Icon } from '../components/ui/icons';
+import { MediaTag } from '../components/ui/MediaTag';
 import { Spinner } from '../components/ui/Spinner';
 import { ActiveFilters, LibraryFilterControl, SortControl, filterHintText } from '../components/library/LibraryFilters';
 import {
@@ -465,7 +466,6 @@ export default function Library(): JSX.Element {
 
   const albumHint = (album: LibraryAlbum): string | undefined =>
     joinHints(
-      album.removed_at ? t('album.removedBadge') : undefined,
       albumMatchHint(album.id),
       filtersActive ? filterHint(albumHints(album, filters)) : undefined,
     );
@@ -847,6 +847,7 @@ export default function Library(): JSX.Element {
                       year={album.year ?? undefined}
                       mediaStatus={exceptionalStatus(albumStatus.get(album.id))}
                       matchHint={albumHint(album)}
+                      tag={album.removed_at ? <MediaTag kind="removed" /> : undefined}
                       to={albumPath(album.id)}
                     />
                   ))}
@@ -869,6 +870,7 @@ export default function Library(): JSX.Element {
                       tracksDownloaded={album.tracks_downloaded}
                       date={album.created_at}
                       matchHint={albumHint(album)}
+                      tag={album.removed_at ? <MediaTag kind="removed" /> : undefined}
                       to={albumPath(album.id)}
                     />
                   ))}
