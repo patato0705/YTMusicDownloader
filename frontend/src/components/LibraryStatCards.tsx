@@ -1,4 +1,5 @@
 // src/components/LibraryStatCards.tsx
+import type { JSX } from 'react';
 import { useI18n } from '../contexts/I18nContext';
 import type { LibraryStats } from '../api/library';
 import { Spinner } from './ui/Spinner';

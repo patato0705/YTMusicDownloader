@@ -1,5 +1,6 @@
 // src/components/ui/FilterTabs.tsx
 import React, { useEffect, useRef } from 'react';
+import type { JSX } from 'react';
 import { Icon } from './icons';
 import type { IconName } from './icons';
 

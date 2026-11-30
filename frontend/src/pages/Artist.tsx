@@ -1,5 +1,6 @@
 // src/pages/Artist.tsx
 import { useEffect, useRef, useState } from 'react';
+import type { JSX } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useI18n } from '../contexts/I18nContext';
 import { useAuth } from '../contexts/AuthContext';

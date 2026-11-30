@@ -27,12 +27,12 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
  */
 export function useSheetDismiss(
   enabled: boolean,
-  panelRef: RefObject<HTMLElement>,
-  backdropRef: RefObject<HTMLElement>,
+  panelRef: RefObject<HTMLElement | null>,
+  backdropRef: RefObject<HTMLElement | null>,
   onClose: () => void,
 ): () => void {
   const closing = useRef(false);
-  const timer = useRef<number>();
+  const timer = useRef<number | undefined>(undefined);
   const latest = useRef(onClose);
   latest.current = onClose;
 

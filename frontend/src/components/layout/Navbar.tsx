@@ -1,5 +1,6 @@
 // src/components/layout/Navbar.tsx
 import { useState, useEffect } from 'react';
+import type { JSX } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useI18n } from '../../contexts/I18nContext';

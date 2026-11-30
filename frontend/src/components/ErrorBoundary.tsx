@@ -1,5 +1,6 @@
 // src/components/ErrorBoundary.tsx
 import { Component, ErrorInfo, ReactNode } from 'react';
+import type { JSX } from 'react';
 import { useI18n } from '../contexts/I18nContext';
 import { PageBackground } from './layout/PageBackground';
 import { Button } from './ui/Button';
