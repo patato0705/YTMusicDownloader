@@ -6,8 +6,6 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
 
-from yt_dlp import YoutubeDL
-
 from ..config import DOWNLOAD_DIR, YDL_FORMAT, YDL_PREFERRED_CODEC
 from ..text_utils import is_video_id
 from . import cover as cover_mod
@@ -104,6 +102,10 @@ def download_track_by_videoid(
     # backstop that keeps anything else out of yt-dlp's URL
     if not is_video_id(video_id):
         raise ValueError(f"not a YouTube video id: {video_id!r}")
+    # Imported here, not at the top: yt-dlp is large, and only the download
+    # workers download (other processes import this module for safe_name)
+    from yt_dlp import YoutubeDL
+
     job_dir = _job_download_dir(video_id)
     try:
         with YoutubeDL(_ydl_options(job_dir, cookiefile)) as ydl:
