@@ -42,9 +42,9 @@ def _is_instrumental(record: Dict[str, Any]) -> bool:
 
 # LRCLIB allows an identified client about 90 requests/min per IP and asks
 # for sequential requests with a pause between them (lrclib.net/docs, "Rate
-# Limiting"). One worker process makes every LRCLIB call, one job at a time,
-# so pacing here in the module covers them all: one request per 0.75 s is
-# 80/min, under the limit with room for the user browsing lrclib.net.
+# Limiting"). One worker (worker-lyrics) makes every LRCLIB call, one job at
+# a time, so pacing here in the module covers them all: one request per
+# 0.75 s is 80/min, under the limit with room for the user browsing lrclib.net.
 _LRCLIB_MIN_INTERVAL = 0.75
 # A 429/503 is retried after its Retry-After (plus up to 30% jitter, as the
 # docs ask) this many times before the job gives up and is retried later.

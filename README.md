@@ -638,10 +638,11 @@ Everything runs in a single Docker container managed by supervisord:
 |---|---|
 | `web` | FastAPI backend + the built React frontend, on port 8484 |
 | `worker-download-N` | Downloads audio with yt-dlp (N processes, see `DOWNLOAD_WORKERS`) |
-| `worker-metadata-N` | Talks to YouTube Music: artist syncs, album imports, chart syncs (3 processes) |
-| `worker-lyrics` | Fetches lyrics from LRCLIB and YouTube Music |
-| `worker-genres` | Looks up genres on MusicBrainz and Deezer |
-| `scheduler` | Periodic syncs, retries and clean-ups |
+| `background` | The other workers and the scheduler, as threads of one process: |
+| ↳ `worker-metadata-N` | Talks to YouTube Music: artist syncs, album imports, chart syncs (3 threads) |
+| ↳ `worker-lyrics` | Fetches lyrics from LRCLIB and YouTube Music |
+| ↳ `worker-genres` | Looks up genres on MusicBrainz and Deezer |
+| ↳ `scheduler` | Periodic syncs, retries and clean-ups |
 
 All work goes through a job queue stored in SQLite (`/config/db.sqlite`). Workers are split by job family so that a slow download never blocks metadata imports and vice versa. If a worker dies mid-job, the job is requeued automatically.
 
@@ -670,7 +671,7 @@ Interactive OpenAPI docs are served at `/api/docs`. Authentication is JWT: `POST
 ### Logs
 
 - `docker compose logs -f`: everything, interleaved.
-- `./config/logs/`: one rotating file per process (`web.log`, `worker-download-0.log`, `worker-metadata-0.log`, `worker-lyrics.log`, `worker-genres.log`, `scheduler.log`), 5 MB × 3 each.
+- `./config/logs/`: one rotating file per process or worker (`web.log`, `worker-download-0.log`, `worker-metadata-0.log`, `worker-lyrics.log`, `worker-genres.log`, `scheduler.log`), 5 MB × 3 each.
 
 ### Development
 
@@ -691,9 +692,9 @@ To run the backend natively (Python 3.14, ffmpeg on PATH, `/config` and `/data` 
 
 ```bash
 pip install -r backend/requirements.txt
-uvicorn backend.main:app --reload            # API
-python -m backend.jobs.worker                # a worker (WORKER_JOB_TYPES to scope it)
-python -m backend.scheduler                  # the scheduler
+uvicorn backend.main:app --reload                               # API
+WORKER_JOB_TYPES=download_track python -m backend.jobs.worker   # a download worker
+python -m backend.background                                    # the other workers and the scheduler
 ```
 
 The frontend is built into `backend/static/` by the Dockerfile; the API serves it as an SPA with `/api/*` taking precedence.
