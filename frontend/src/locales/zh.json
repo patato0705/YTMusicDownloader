@@ -216,6 +216,8 @@
     "deleted": "艺人已删除",
     "channelTitle": "这不是艺人页面",
     "channelNotice": "这是一个 YouTube 频道：上传内容署名的是发布它的频道。没有可关注的作品。",
+    "emptyTitle": "此页面没有内容",
+    "emptyNotice": "YouTube Music 上这位艺人有多个页面，而这个页面是空的。其作品应该在下方的页面中。",
     "namesakes": "同名艺人",
     "noNamesakes": "YouTube Music 上没有这个名字的艺人。",
     "notAnArtist": "这是一个 YouTube 频道，不是艺人：没有可关注的内容。",

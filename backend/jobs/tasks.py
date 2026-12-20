@@ -750,13 +750,15 @@ def sync_artist(session: Session, artist_id: str, *, origin: str) -> Dict[str, A
         # again shortly rather than wait for the next scheduled sync
         return {"ok": False, "error": str(e), "retry_delay_seconds": 120}
 
-    if artist_data["channel"]:
+    if artist_data["channel"] or artist_data["empty"]:
         # Followed by id alone (the API, a playlist credit) before its page
-        # was read: a YouTube user's channel has nothing to bring in
+        # was read: a YouTube user's channel has nothing to bring in, nor
+        # does an empty page (the artist's releases are on another one)
         artists_svc.drop_channel(session, artist_id)
         session.commit()
-        logger.warning("Artist %s is a YouTube user's channel, not an artist: unfollowed", artist_id)
-        return {"ok": True, "skipped": "not an artist (a YouTube user's channel)"}
+        what = "an empty page" if artist_data["empty"] else "a YouTube user's channel"
+        logger.warning("Artist %s is %s, not an artist: unfollowed", artist_id, what)
+        return {"ok": True, "skipped": f"not an artist ({what})"}
 
     artist = session.get(Artist, artist_id)
     try:

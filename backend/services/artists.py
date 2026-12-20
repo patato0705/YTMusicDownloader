@@ -93,12 +93,18 @@ def fetch_and_upsert_artist(session: Session, artist_id: str) -> Dict[str, Any]:
     Fetch an artist from YTMusic and store its details and similar artists
     (for recommendations). Its albums are left to the caller, which gets
     them in the returned dict (adapter.get_artist's). A YouTube user's
-    channel ("channel" true) isn't an artist: nothing is stored, see
-    drop_channel. Raises ytm_adapter.YTMusicUnavailable when it can't be
-    read. Does not commit.
+    channel ("channel" true) isn't an artist, and an empty page ("empty"
+    true) has nothing to bring in: nothing is stored, see drop_channel.
+    Raises ytm_adapter.YTMusicUnavailable when it can't be read, or is
+    empty for an artist with albums here (YouTube Music's mistake, not a
+    reason to unfollow it). Does not commit.
     """
     artist_data = ytm_adapter.get_artist(artist_id)
-    if artist_data["channel"]:
+    if artist_data["empty"]:
+        artist = session.get(Artist, artist_id)
+        if artist is not None and artist.albums:
+            raise ytm_adapter.YTMusicUnavailable(f"The page of artist {artist_id} came back empty")
+    if artist_data["channel"] or artist_data["empty"]:
         return artist_data
     upsert_artist(
         session,
@@ -114,8 +120,8 @@ def fetch_and_upsert_artist(session: Session, artist_id: str) -> Dict[str, Any]:
 
 def drop_channel(session: Session, artist_id: str) -> None:
     """
-    Take a YouTube user's channel (adapter.get_artist's "channel") back out
-    of the library, where a follow put it before its page was read: its
+    Take a YouTube user's channel or an empty page (adapter.get_artist's
+    "channel" and "empty") back out of the library, where a follow put it before its page was read: its
     subscription, and its row unless it has albums (a channel has none).
     Everyone's like of it goes with the row. It's noted as a channel, so
     nothing follows it again. Does not commit.

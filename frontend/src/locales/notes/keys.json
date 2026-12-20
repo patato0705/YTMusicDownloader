@@ -64,6 +64,8 @@
   "artist.albums": "Section heading on an artist page.",
   "artist.singles": "Section heading on an artist page.",
   "artist.channelTitle": "Heading on a page that is a YouTube channel (someone who uploads videos), not a music artist.",
+  "artist.emptyTitle": "Heading on an artist's page that YouTube Music serves empty.",
+  "artist.emptyNotice": "'The page below' is a card for the artist of the same name, shown under this text.",
   "artist.chartFollow": "{charts} is a list of country names, already joined ('France and Spain'). 'Admin panel > Charts' names nav.admin and admin.tabs.charts: use your translations of those.",
 
   "album.album": "Column header of a playlist's track list: the track's album.",

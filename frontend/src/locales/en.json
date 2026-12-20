@@ -217,6 +217,8 @@
     "deleted": "Artist deleted successfully",
     "channelTitle": "Not an artist page",
     "channelNotice": "This is a YouTube channel: what an upload credits is the channel that posted it. It has no releases to follow.",
+    "emptyTitle": "Nothing on this page",
+    "emptyNotice": "YouTube Music has this artist under more than one page, and this one is empty. Its releases should be on the page below.",
     "namesakes": "Artists with this name",
     "noNamesakes": "No artist with this name on YouTube Music.",
     "notAnArtist": "This is a YouTube channel, not an artist: there's nothing to follow.",

@@ -8,7 +8,7 @@ from typing import Any, Dict, Optional
 from ytmusicapi import YTMusic
 from ytmusicapi.helpers import parse_description_runs
 from ytmusicapi.navigation import (
-    CAROUSEL, CAROUSEL_TITLE, DESCRIPTION_RUN_LIST, SECTION_LIST, SINGLE_COLUMN_TAB,
+    CAROUSEL, CAROUSEL_TITLE, DESCRIPTION_RUN_LIST, SECTION_LIST, SINGLE_COLUMN, SINGLE_COLUMN_TAB,
     TAB_CONTENT, THUMBNAILS, TITLE_TEXT, TWO_COLUMN_RENDERER, find_object_by_key, nav,
 )
 
@@ -27,17 +27,23 @@ class _YTMusic(YTMusic):
             beside the wide banner; it has no albums or singles
           - a page with an untitled carousel (a "Watch the new music video"
             promo), which get_artist's section parser can't name
+          - an empty page: a header and nothing under it (a second id of an
+            artist whose releases are all on its main page)
 
         Returns only what the adapter reads: name, description, thumbnails
         (the banner), picture (the square picture's thumbnails: the banner's
         for an artist), channel (a YouTube user's channel, not an artist: the
-        user's header, and no releases) and the page's sections (albums,
-        singles, related...).
+        user's header, and no releases), empty (nothing under the header) and
+        the page's sections (albums, singles, related...).
         """
         response = self._send_request("browse", {"browseId": channelId.removeprefix("MPLA")})
         # Some artist pages are two-column (ytmusicapi #929)
         results = nav(response, SINGLE_COLUMN_TAB + SECTION_LIST, True)
-        if results is None:
+        tab = nav(response, [*SINGLE_COLUMN, *TAB_CONTENT[:-1]], True)
+        empty = tab is not None and TAB_CONTENT[-1] not in tab
+        if empty:
+            results = []
+        elif results is None:
             results = nav(response, [*TWO_COLUMN_RENDERER, *TAB_CONTENT, *SECTION_LIST])
         headers = response["header"]
         header = headers.get("musicImmersiveHeaderRenderer") or headers["musicVisualHeaderRenderer"]
@@ -53,6 +59,7 @@ class _YTMusic(YTMusic):
             # header too: what's taken for a channel is unfollowed
             "channel": "musicImmersiveHeaderRenderer" not in headers
             and not sections.get("albums") and not sections.get("singles"),
+            "empty": empty,
             "description": description or None,
             "thumbnails": banner,
             "picture": nav(header, ["foregroundThumbnail", "musicThumbnailRenderer", "thumbnail", "thumbnails"], True)
