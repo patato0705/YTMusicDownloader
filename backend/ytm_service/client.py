@@ -3,7 +3,8 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from typing import Any, Dict, Optional
+from collections import Counter
+from typing import Any, Dict, List, Optional
 
 from ytmusicapi import YTMusic
 from ytmusicapi.helpers import parse_description_runs
@@ -15,6 +16,29 @@ from ytmusicapi.navigation import (
 from ..config import HEADERS_AUTH, YTM_MAX_CONC, YTM_BACKOFF_BASE, YTM_BACKOFF_MAX
 
 logger = logging.getLogger("ytm_service.client")
+
+
+def _main_id(name: Optional[str], results: List[Dict[str, Any]], sections: Dict[str, Any]) -> Optional[str]:
+    """
+    The id YouTube Music files an artist's releases under, from its page:
+    the one its full albums or singles list is for ("MPAD<id>"), else the
+    one its top songs credit under the page's name. None when the page says
+    neither. Not always the id the page was opened with: an artist can also
+    have its official channel's, which opens the same page.
+    """
+    lists = {str((sections.get(key) or {}).get("browseId") or "") for key in ("albums", "singles")}
+    ids = {browse_id.removeprefix("MPAD") for browse_id in lists if browse_id.startswith("MPADUC")}
+    if ids:
+        return ids.pop() if len(ids) == 1 else None
+    credited: Counter[str] = Counter()
+    shelf = nav(results, [0, "musicShelfRenderer", "contents"], True) if results else None
+    for item in shelf or []:
+        for column in nav(item, ["musicResponsiveListItemRenderer", "flexColumns"], True) or []:
+            for run in nav(column, ["musicResponsiveListItemFlexColumnRenderer", "text", "runs"], True) or []:
+                browse_id = nav(run, ["navigationEndpoint", "browseEndpoint", "browseId"], True) or ""
+                if run.get("text") == name and browse_id.startswith("UC"):
+                    credited[browse_id] += 1
+    return credited.most_common(1)[0][0] if credited else None
 
 
 class _YTMusic(YTMusic):
@@ -33,8 +57,10 @@ class _YTMusic(YTMusic):
         Returns only what the adapter reads: name, description, thumbnails
         (the banner), picture (the square picture's thumbnails: the banner's
         for an artist), channel (a YouTube user's channel, not an artist: the
-        user's header, and no releases), empty (nothing under the header) and
-        the page's sections (albums, singles, related...).
+        user's header, and no releases), empty (nothing under the header),
+        main_id (_main_id), channel_id (the channel its Subscribe button is
+        for, the same on every page of one artist) and the page's sections
+        (albums, singles, related...).
         """
         response = self._send_request("browse", {"browseId": channelId.removeprefix("MPLA")})
         # Some artist pages are two-column (ytmusicapi #929)
@@ -52,9 +78,12 @@ class _YTMusic(YTMusic):
         description, _ = parse_description_runs(nav(description_shelf or {}, DESCRIPTION_RUN_LIST, True))
         titled = [r for r in results if CAROUSEL[0] not in r or nav(r, CAROUSEL + CAROUSEL_TITLE, True)]
         sections = self.parser.parse_channel_contents(titled)
+        name = nav(header, TITLE_TEXT)
         return {
             **sections,
-            "name": nav(header, TITLE_TEXT),
+            "name": name,
+            "main_id": _main_id(name, results, sections),
+            "channel_id": nav(header, ["subscriptionButton", "subscribeButtonRenderer", "channelId"], True),
             # Both, as an artist page without a banner may use the user's
             # header too: what's taken for a channel is unfollowed
             "channel": "musicImmersiveHeaderRenderer" not in headers
