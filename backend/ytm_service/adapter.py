@@ -60,6 +60,9 @@ def get_artist(channel_id: str) -> Dict[str, Any]:
     (the full lists, not the page's first 10), and its similar artists.
     """
     raw = _call("get_artist", channel_id, dict, channelId=channel_id)
+    if raw.get("empty"):
+        # YouTube Music also sends an empty page by mistake at times: asked again
+        raw = _call("get_artist", channel_id, dict, channelId=channel_id)
     picture = N.best_thumbnail(raw.get("picture"))
     return {
         "id": str(channel_id),
@@ -67,6 +70,9 @@ def get_artist(channel_id: str) -> Dict[str, Any]:
         # A YouTube user's channel (a YouTuber credited on an upload), not an
         # artist: no releases, and nothing to follow
         "channel": bool(raw.get("channel")),
+        # A page with a name and nothing else: a second id of an artist (some
+        # songs credit it), whose releases are on the page of its main one
+        "empty": bool(raw.get("empty")),
         # The page's wide banner (kept for backdrop.jpg)
         "thumbnails": N.normalize_thumbnails(raw.get("thumbnails")),
         # What the square picture is cropped from: the banner's original for

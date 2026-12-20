@@ -116,6 +116,8 @@ export default function Artist(): JSX.Element {
   // What an admin can delete: a subscription, or a row left without one
   const deletable = isAdmin && (inLibrary || page.in_library);
   const { albums, singles } = categorizeAlbums(releases);
+  // Nothing here to follow or like: it points to the artists of the same name
+  const notArtist = page.channel || page.empty;
 
   const handleFollow = async () => {
     if (followed) {
@@ -254,11 +256,10 @@ export default function Artist(): JSX.Element {
             <div className="flex-1 min-w-0 w-full">
               <h1 className="text-3xl md:text-5xl font-bold tracking-tight text-foreground mb-3 md:mb-4 wrap-break-word">{artist.name.trim() || t('common.unknownArtist')}</h1>
 
-              {page.channel ? (
-                // A YouTube user's channel: nothing here to follow or like
+              {notArtist ? (
                 <div className="max-w-xl mx-auto md:mx-0">
-                  <p className="md:text-lg font-semibold text-foreground mb-1">{t('artist.channelTitle')}</p>
-                  <p className="text-muted-foreground">{t('artist.channelNotice')}</p>
+                  <p className="md:text-lg font-semibold text-foreground mb-1">{t(page.channel ? 'artist.channelTitle' : 'artist.emptyTitle')}</p>
+                  <p className="text-muted-foreground">{t(page.channel ? 'artist.channelNotice' : 'artist.emptyNotice')}</p>
                   {deleteButton && <div className="mt-6">{deleteButton}</div>}
                 </div>
               ) : (
@@ -316,7 +317,7 @@ export default function Artist(): JSX.Element {
           </div>
         </div>
 
-        {page.channel && (
+        {notArtist && (
           <section>
             <SectionHeader>{t('artist.namesakes')}</SectionHeader>
             {page.namesakes.length > 0 ? (
@@ -341,7 +342,7 @@ export default function Artist(): JSX.Element {
         {releaseGrid(t('artist.albums'), albums)}
         {releaseGrid(t('artist.singles'), singles)}
 
-        {!page.channel && releases.length === 0 && (
+        {!notArtist && releases.length === 0 && (
           <EmptyState icon="disc" title={t('artist.noAlbums')}>
             <p>{t('artist.noAlbumsDescription')}</p>
           </EmptyState>

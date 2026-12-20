@@ -324,7 +324,8 @@ class Exclusion(Base):
 class UserChannel(Base):
     """
     A YouTube user's channel met where an artist was expected (what an
-    upload credits; adapter.get_artist's "channel"): never followed
+    upload credits; adapter.get_artist's "channel"), or an empty page (its
+    "empty"): never followed
     (subscriptions.follow_artist). Forgotten if its page turns out to be an
     artist's after all (services/artists.note_channel).
     """

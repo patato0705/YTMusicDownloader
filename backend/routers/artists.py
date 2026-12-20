@@ -47,7 +47,8 @@ def get_artist(
     "liked": whether you like it (only artists of the library can be).
     "channel": a YouTube user's channel, not an artist (what an upload
     credits), with "namesakes": the artists of the same name, where the
-    page points instead. "in_library": it has a row (one an admin can
+    page points instead; "empty": a page with nothing on it, a second id
+    of an artist, with "namesakes" too. "in_library": it has a row (one an admin can
     delete), followed or not. "excluded": "unfollowed" or "deleted" when
     nothing automatic follows it (services/exclusions.py), and each
     release's "excluded" the same for albums. "chart_follow": for an artist
@@ -73,6 +74,7 @@ def get_artist(
             "excluded": excluded,
             "liked": liked,
             "channel": False,
+            "empty": False,
             "namesakes": [],
             "in_library": True,
             "artist": {
@@ -90,9 +92,11 @@ def get_artist(
         raise ytmusic_unavailable()
 
     # Remembered either way, so a channel is never followed (and an artist
-    # once taken for one can be again)
-    artists_svc.note_channel(session, artist_id, artist_data["channel"])
-    session.commit()
+    # once taken for one can be again). Not an empty page, which can be a
+    # mistake of YouTube Music's: only its sync decides (tasks.sync_artist)
+    if not artist_data["empty"]:
+        artists_svc.note_channel(session, artist_id, artist_data["channel"])
+        session.commit()
 
     known = {album["id"]: album for album in db_albums}
     blocked = exclusions_svc.blocked_album_ids(
@@ -113,11 +117,11 @@ def get_artist(
             "excluded": release["id"] in blocked,
         })
     namesakes = []
-    if artist_data["channel"] and artist_data["name"]:
+    if (artist_data["channel"] or artist_data["empty"]) and artist_data["name"]:
         try:
             namesakes = ytm_adapter.artists_named(artist_data["name"], exclude_id=artist_id)
         except ytm_adapter.YTMusicUnavailable:
-            logger.warning("Couldn't search for artists named like channel %s", artist_id)
+            logger.warning("Couldn't search for artists named like %s", artist_id)
     return {
         "source": "ytmusic",
         "subscription_mode": subscription.mode if subscription else None,
@@ -125,6 +129,7 @@ def get_artist(
         "excluded": excluded,
         "liked": liked,
         "channel": artist_data["channel"],
+        "empty": artist_data["empty"],
         "namesakes": namesakes,
         "in_library": artist is not None,
         "artist": {

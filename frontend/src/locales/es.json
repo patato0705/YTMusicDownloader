@@ -217,6 +217,8 @@
     "deleted": "Artista eliminado",
     "channelTitle": "No es una página de artista",
     "channelNotice": "Esto es un canal de YouTube: lo que acredita una subida es el canal que la publicó. No tiene lanzamientos que seguir.",
+    "emptyTitle": "No hay nada en esta página",
+    "emptyNotice": "YouTube Music tiene más de una página para este artista, y esta está vacía. Sus lanzamientos deberían estar en la página de abajo.",
     "namesakes": "Artistas con este nombre",
     "noNamesakes": "No hay ningún artista con este nombre en YouTube Music.",
     "notAnArtist": "Esto es un canal de YouTube, no un artista: no hay nada que seguir.",
