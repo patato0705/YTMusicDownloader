@@ -26,6 +26,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..models import Artist, ArtistLike, ArtistSubscription, DismissedRecommendation, RelatedArtist
+from . import artist_ids
 
 logger = logging.getLogger("services.recommendations")
 
@@ -133,6 +134,7 @@ def like(session: Session, user_id: int, artist_id: str) -> bool:
     (no enabled subscription): its similar artists are only known once
     synced. No commit.
     """
+    artist_id = artist_ids.resolve(session, artist_id)
     in_library = session.execute(
         select(ArtistSubscription.id).where(
             ArtistSubscription.artist_id == artist_id,
@@ -148,7 +150,7 @@ def like(session: Session, user_id: int, artist_id: str) -> bool:
 
 def unlike(session: Session, user_id: int, artist_id: str) -> None:
     """Idempotent. No commit."""
-    row = session.get(ArtistLike, (user_id, artist_id))
+    row = session.get(ArtistLike, (user_id, artist_ids.resolve(session, artist_id)))
     if row is not None:
         session.delete(row)
 

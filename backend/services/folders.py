@@ -25,7 +25,7 @@ from sqlalchemy.orm.attributes import set_committed_value
 
 from .. import config
 from ..downloader.core import fit_name, safe_name
-from ..models import Album, Artist
+from ..models import Album, Artist, Track
 from .playlists import M3U_DIR_NAME
 
 logger = logging.getLogger("services.folders")
@@ -112,6 +112,63 @@ def restore_folder(session: Session, row: Union[Artist, Album], folder: str) -> 
     """
     if not row.folder:
         _claim(session, row, folder)
+
+
+def move_album(session: Session, album: Album, artist: Artist) -> bool:
+    """
+    Hand an album to another artist (services/artist_ids.py), its folder
+    moved into that artist's and the paths of its files with it. False when
+    it can't be now: one of its tracks is downloading into the folder, or
+    the move failed (logged); nothing changed then. Commits: a folder moved
+    and its new paths saved are one step.
+    """
+    destination = artist_dir(session, artist)
+    # The write lock, held from the check to the commit: a download starting
+    # meanwhile waits to mark its track (_claim has it only for a new name)
+    session.execute(update(Album).where(Album.id == album.id).values(folder=Album.folder))
+    session.refresh(album)
+    tracks = session.execute(
+        select(Track.id, Track.status, Track.file_path, Track.lyrics_local).where(Track.album_id == album.id)
+    ).all()
+    if any(t.status == "downloading" for t in tracks):
+        session.rollback()
+        return False
+
+    source = existing_album_dir(album)
+    folder = album.folder
+    if source is not None and source.parent != destination:
+        taken = set(session.scalars(
+            select(Album.folder).where(Album.artist_id == artist.id, Album.folder.is_not(None))
+        ))
+        if destination.is_dir():
+            taken |= {p.name for p in destination.iterdir()}
+        folder = _free_name(folder, taken)
+        if source.is_dir():
+            try:
+                destination.mkdir(parents=True, exist_ok=True)
+                source.rename(destination / folder)
+            except OSError:
+                logger.exception("Couldn't move %s into %s", source, destination)
+                session.rollback()
+                return False
+
+    def moved(path: Optional[str]) -> Optional[str]:
+        if not path or source is None or not Path(path).is_relative_to(source):
+            return path
+        return str(destination / folder / Path(path).relative_to(source))
+
+    for t in tracks:
+        session.execute(
+            update(Track).where(Track.id == t.id)
+            .values(file_path=moved(t.file_path), lyrics_local=moved(t.lyrics_local))
+        )
+    session.execute(
+        update(Album).where(Album.id == album.id)
+        .values(artist_id=artist.id, folder=folder, image_local=moved(album.image_local))
+    )
+    session.commit()
+    session.expire_all()
+    return True
 
 
 def existing_artist_dir(artist: Artist) -> Optional[Path]:

@@ -22,6 +22,7 @@ from ..dependencies import require_auth, require_member_or_admin
 from ..jobs.priorities import Origin
 from ..models import Artist, ChartSighting, User, UserChannel
 from ..services import albums as albums_svc
+from ..services import artist_ids
 from ..services import artists as artists_svc
 from ..services import exclusions as exclusions_svc
 from ..services import recommendations as recommendations_svc
@@ -54,7 +55,10 @@ def get_artist(
     release's "excluded" the same for albums. "chart_follow": for an artist
     a chart followed (which may unfollow it, services/charts.py), the
     followed charts that list or listed it, by country code; else null.
+    Another id of an artist (services/artist_ids.py) answers with that
+    artist: artist.id is its main one, for the other endpoints.
     """
+    artist_id = artist_ids.resolve(session, artist_id)
     subscription = subs_svc.get_artist_subscription(session, artist_id)
     artist = session.get(Artist, artist_id)
     db_albums = albums_svc.list_albums_for_artist_from_db(session, artist_id) if artist else []
@@ -96,7 +100,11 @@ def get_artist(
     # mistake of YouTube Music's: only its sync decides (tasks.sync_artist)
     if not artist_data["empty"]:
         artists_svc.note_channel(session, artist_id, artist_data["channel"])
+        artist_ids.learn(session, artist_data, origin=Origin.USER)
         session.commit()
+        main_id = artist_ids.resolve(session, artist_id)
+        if main_id != artist_id:
+            return get_artist(main_id, current_user, session)
 
     known = {album["id"]: album for album in db_albums}
     blocked = exclusions_svc.blocked_album_ids(
@@ -159,6 +167,7 @@ def follow_artist(
     exclusion, if it was unfollowed or deleted (services/exclusions.py). A
     YouTube user's channel isn't an artist: 400 not_an_artist.
     """
+    artist_id = artist_ids.resolve(session, artist_id)
     if session.get(UserChannel, artist_id) is not None:
         raise HTTPException(status_code=400, detail="not_an_artist")
     followed = subs_svc.follow_artist(
@@ -185,6 +194,7 @@ def unfollow_artist(
     excluded ("unfollowed"), so a chart or a playlist doesn't follow it
     again; Follow lifts that (services/exclusions.py).
     """
+    artist_id = artist_ids.resolve(session, artist_id)
     subscription = subs_svc.get_artist_subscription(session, artist_id)
     if not subscription:
         raise HTTPException(status_code=404, detail="Artist is not followed")

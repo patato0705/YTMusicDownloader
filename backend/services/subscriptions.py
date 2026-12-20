@@ -17,6 +17,7 @@ from ..jobs.priorities import Origin, promote
 from ..models import Artist, Album, ArtistSubscription, Exclusion, Track, UserChannel
 from ..time_utils import now_utc
 from ..ytm_service import adapter as ytm_adapter
+from . import artist_ids
 from . import exclusions as exclusions_svc
 from . import reissues as reissues_svc
 from . import tracks as tracks_svc
@@ -97,8 +98,10 @@ def follow_artist(
     playlist, a backup) an excluded artist isn't followed.
 
     Returns False when it was already followed in full, is excluded, or is
-    a YouTube user's channel (UserChannel), which isn't followed.
+    a YouTube user's channel (UserChannel), which isn't followed. Another id
+    of an artist (services/artist_ids.py) follows that artist.
     """
+    artist_id = artist_ids.resolve(session, artist_id)
     if session.get(UserChannel, artist_id) is not None:
         return False
     if explicit:

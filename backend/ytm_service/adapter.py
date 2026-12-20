@@ -6,7 +6,7 @@ read, so a caller never mistakes an outage for an empty answer.
 """
 from __future__ import annotations
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from .client import call
 from . import normalizers as N
@@ -64,8 +64,13 @@ def get_artist(channel_id: str) -> Dict[str, Any]:
         # YouTube Music also sends an empty page by mistake at times: asked again
         raw = _call("get_artist", channel_id, dict, channelId=channel_id)
     picture = N.best_thumbnail(raw.get("picture"))
+    main_id, other_ids = _artist_ids(raw, str(channel_id))
     return {
         "id": str(channel_id),
+        # The artist's main id, not always the one asked for, and the others
+        # known to open the same page (services/artist_ids.py)
+        "main_id": main_id,
+        "other_ids": other_ids,
         "name": str(raw["name"]) if raw.get("name") else None,
         # A YouTube user's channel (a YouTuber credited on an upload), not an
         # artist: no releases, and nothing to follow
@@ -85,6 +90,24 @@ def get_artist(channel_id: str) -> Dict[str, Any]:
         "singles": _artist_releases(raw.get("singles"), channel_id),
         "related": _related_artists(raw, channel_id),
     }
+
+
+def _artist_ids(raw: Dict[str, Any], asked_id: str) -> Tuple[str, List[str]]:
+    """
+    (main id, other ids) of an artist page. Songs, albums and search credit
+    an artist by its main id; some music videos credit its official channel,
+    whose id opens the same page. Another id than the one asked for is only
+    taken as the main one once its own page agrees: same channel, and no
+    third id. With nothing on the page to tell, the one asked for stands.
+    """
+    main_id, channel_id = raw.get("main_id"), raw.get("channel_id")
+    if not main_id or not channel_id:
+        return asked_id, []
+    if main_id != asked_id:
+        main = _call("get_artist", main_id, dict, channelId=main_id)
+        if main.get("channel_id") != channel_id or main.get("main_id") not in (None, main_id):
+            return asked_id, []
+    return main_id, sorted({asked_id, str(channel_id)} - {main_id})
 
 
 def _artist_releases(section: Any, channel_id: str) -> List[Dict[str, Any]]:

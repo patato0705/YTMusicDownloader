@@ -97,14 +97,15 @@ def fetch_and_upsert_artist(session: Session, artist_id: str) -> Dict[str, Any]:
     true) has nothing to bring in: nothing is stored, see drop_channel.
     Raises ytm_adapter.YTMusicUnavailable when it can't be read, or is
     empty for an artist with albums here (YouTube Music's mistake, not a
-    reason to unfollow it). Does not commit.
+    reason to unfollow it). Nothing is stored either when the page is that
+    of another id ("main_id"): see artist_ids.merge. Does not commit.
     """
     artist_data = ytm_adapter.get_artist(artist_id)
     if artist_data["empty"]:
         artist = session.get(Artist, artist_id)
         if artist is not None and artist.albums:
             raise ytm_adapter.YTMusicUnavailable(f"The page of artist {artist_id} came back empty")
-    if artist_data["channel"] or artist_data["empty"]:
+    if artist_data["channel"] or artist_data["empty"] or artist_data["main_id"] != artist_id:
         return artist_data
     upsert_artist(
         session,
