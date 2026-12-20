@@ -91,7 +91,7 @@ processes() {
 import os, sys
 
 puid = int(sys.argv[1])
-expected = {"uvicorn backend.main:app": 1, "backend.jobs.worker": 8, "backend.scheduler": 1}
+expected = {"uvicorn backend.main:app": 1, "backend.jobs.worker": 3, "backend.background": 1}
 found = {name: [] for name in expected}
 for pid in filter(str.isdigit, os.listdir("/proc")):
     try:

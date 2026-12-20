@@ -41,7 +41,10 @@ def set_sqlite_pragma(dbapi_conn, connection_record):
     cursor.execute("PRAGMA foreign_keys=ON")
     cursor.execute("PRAGMA journal_mode=WAL")          # Enable WAL mode
     cursor.execute("PRAGMA synchronous=NORMAL")        # Faster writes, still safe
-    cursor.execute("PRAGMA cache_size=-64000")         # 64MB cache
+    # 8 MB a connection: a process can hold 15 (pool_size + max_overflow),
+    # and reads mostly go through mmap below, which is the OS's page cache,
+    # shared by every process, not a copy of the pages in each
+    cursor.execute("PRAGMA cache_size=-8000")
     cursor.execute("PRAGMA busy_timeout=30000")        # 30 seconds in milliseconds
     cursor.execute("PRAGMA temp_store=MEMORY")         # Store temp tables in memory
     cursor.execute("PRAGMA mmap_size=268435456")       # 256MB memory-mapped I/O
@@ -88,7 +91,7 @@ def wait_for_db(max_retries: int = 300, delay: float = 1) -> None:
     tables a migration is still changing. Raises if it never happens.
 
     Five minutes: an upgrade that copies a large table can take a while on
-    slow storage. Logs at debug only: nine processes call this at once,
+    slow storage. Logs at debug only: every process calls this at start,
     and the web process already logs the upgrade.
     """
     logger.debug("Waiting for database to be ready...")

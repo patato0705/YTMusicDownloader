@@ -26,7 +26,8 @@ HEARTBEAT_INTERVAL_SECONDS = 30
 
 class Worker:
     """
-    Simple DB-backed worker process.
+    DB-backed job worker: a process of its own (the download workers), or a
+    thread of the background process (backend/background.py).
 
     Several of these run side by side (deploy/supervisord.conf), each scoped
     to a family of job types so that a long download never holds up
@@ -43,9 +44,9 @@ class Worker:
         another worker is busy with (jobqueue.reclaim_orphaned_jobs)
       - Dispatch to tasks.run_job_task(session, job)
       - Mark job done or failed using jobqueue helpers
-      - Graceful shutdown on SIGINT / SIGTERM
+      - Graceful shutdown on stop(): the job running is finished first
 
-    Configuration (via env):
+    Configuration of main() (via env):
       WORKER_NAME           : name used when reserving jobs (default "worker-<pid>").
                               Must be stable across restarts: it's how a
                               restarted worker finds the job its previous
@@ -86,16 +87,14 @@ class Worker:
         self._heartbeat_stop = threading.Event()
         self._heartbeat_thread: Optional[threading.Thread] = None
 
-        # Written to by _handle_signal to cut _sleep short. A socket pair
-        # rather than os.pipe(): select() only takes sockets on Windows.
+        # Written to by stop() to cut _sleep short. A socket pair rather
+        # than os.pipe(): select() only takes sockets on Windows.
         self._wake_r, self._wake_w = socket.socketpair()
         self._wake_w.setblocking(False)
 
-        signal.signal(signal.SIGINT, self._handle_signal)
-        signal.signal(signal.SIGTERM, self._handle_signal)
-
-    def _handle_signal(self, signum, frame) -> None:
-        logger.info("Worker %s received signal %s, shutting down gracefully", self.worker_name, signum)
+    def stop(self, *_args) -> None:
+        """Stop after the job running, if any. Also a signal handler (main())."""
+        logger.info("Worker %s stopping", self.worker_name)
         self._stopped = True
         try:
             self._wake_w.send(b"\0")
@@ -222,11 +221,11 @@ class Worker:
 
     def _sleep(self, seconds: float) -> None:
         """
-        Sleep, but return as soon as a stop signal arrives. A plain
-        time.sleep() resumes after the signal handler runs, so every idle
-        worker would sit out its whole poll interval, eating into Docker's
-        stop timeout. The handler writes to _wake_w instead, which ends the
-        select() -- or makes it return at once if the signal came first.
+        Sleep, but return as soon as stop() is called. A plain time.sleep()
+        resumes after a signal handler runs, so every idle worker would sit
+        out its whole poll interval, eating into Docker's stop timeout.
+        stop() writes to _wake_w instead, which ends the select() -- or
+        makes it return at once if stop() came first.
         """
         if not self._stopped:
             select.select([self._wake_r], [], [], seconds)
@@ -286,13 +285,16 @@ def main() -> None:
 
     max_jobs = os.environ.get("WORKER_MAX_JOBS")
     job_types = [t.strip() for t in os.environ.get("WORKER_JOB_TYPES", "").split(",") if t.strip()]
-    Worker(
+    worker = Worker(
         worker_name=worker_name,
         poll_interval=float(os.environ.get("WORKER_POLL_INTERVAL") or 2.0),
         idle_sleep=float(os.environ.get("WORKER_IDLE_SLEEP_SEC") or 3.0),
         max_jobs=int(max_jobs) if max_jobs else None,
         job_types=job_types or None,
-    ).run()
+    )
+    signal.signal(signal.SIGINT, worker.stop)
+    signal.signal(signal.SIGTERM, worker.stop)
+    worker.run()
 
 
 if __name__ == "__main__":

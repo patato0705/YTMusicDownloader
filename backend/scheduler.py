@@ -1,6 +1,7 @@
 # backend/scheduler.py
 """
-Scheduler for periodic tasks, run as its own process (deploy/supervisord.conf).
+Scheduler for periodic tasks, a thread of the background process
+(backend/background.py).
 
 Responsibilities:
 1. Sync followed artists for new releases, and the artists of albums in
@@ -22,7 +23,6 @@ every N hours/days, or at a fixed time on chosen days of the week.
 from __future__ import annotations
 import logging
 import shutil
-import signal
 import threading
 import time
 from datetime import datetime, timedelta
@@ -33,7 +33,7 @@ from sqlalchemy.orm import Session
 
 from . import config, schedules
 from . import settings as settings_module
-from .db import SessionLocal, wait_for_db
+from .db import SessionLocal
 from .jobs.jobqueue import PENDING_STATUSES, cleanup_old_jobs, enqueue_job, pending_jobs, reclaim_orphaned_jobs
 from .jobs.priorities import Origin
 from .models import Job, Track
@@ -83,8 +83,7 @@ class Scheduler:
         self._stopped.set()
 
     def run(self) -> None:
-        """Run until stopped (SIGTERM/SIGINT)."""
-        wait_for_db()
+        """Run until stop() (the database ready: db.wait_for_db)."""
         logger.info("Scheduler started (TZ=%s)", schedules.timezone())
         while not self._stopped.is_set():
             self._safely("scheduler tick", self._tick, time.time())
@@ -432,12 +431,3 @@ class Scheduler:
         if removed:
             logger.info("Removed %s expired thumbnail cache file(s)", removed)
 
-
-if __name__ == "__main__":
-    from .logging_config import configure_logging
-
-    configure_logging(process_name="scheduler")
-    scheduler = Scheduler()
-    signal.signal(signal.SIGTERM, scheduler.stop)
-    signal.signal(signal.SIGINT, scheduler.stop)
-    scheduler.run()

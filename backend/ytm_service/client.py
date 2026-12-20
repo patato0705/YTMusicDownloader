@@ -1,5 +1,6 @@
 # backend/ytm_service/client.py
 from __future__ import annotations
+import copy
 import logging
 import threading
 import time
@@ -42,6 +43,19 @@ def _main_id(name: Optional[str], results: List[Dict[str, Any]], sections: Dict[
 
 
 class _YTMusic(YTMusic):
+    def get_lyrics(self, browseId: str, timestamps: Optional[bool] = False) -> Any:  # noqa: N803 (ytmusicapi's name)
+        """
+        ytmusicapi's get_lyrics, run on a copy of the client with its own
+        context. For timed lyrics it switches the client to the mobile
+        app's context while it asks (as_mobile, "not thread-safe"), and the
+        client is shared by a process's threads: worker-lyrics runs beside
+        the metadata workers (backend/background.py), whose requests would
+        go out as the mobile app's meanwhile.
+        """
+        own = copy.copy(self)
+        own.context = copy.deepcopy(self.context)
+        return YTMusic.get_lyrics(own, browseId, timestamps)
+
     def get_artist(self, channelId: str) -> Dict[str, Any]:  # noqa: N803 (ytmusicapi's name)
         """
         An artist page, read where ytmusicapi's get_artist (1.12.3) fails:
@@ -102,7 +116,7 @@ _ytm_client: Optional[YTMusic] = None
 _ytm_sem = threading.BoundedSemaphore(YTM_MAX_CONC)
 
 # The client's language, and when the setting was last read. Every process
-# (web, workers, scheduler) has its own client, and only the web process
+# (web, download workers, background) has its own client, and only the web process
 # hears about a change made in the admin panel (reset_client): the others
 # re-read the setting this often and rebuild their client when it changed.
 _ytm_language: Optional[str] = None

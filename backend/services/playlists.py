@@ -30,6 +30,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -172,7 +173,9 @@ def look_up_songs(session: Session, videos: List[Dict[str, Any]]) -> int:
             logger.warning("Couldn't look up the song of video %s", video["id"], exc_info=True)
             return video["id"], None, False
 
-    with ThreadPoolExecutor(max_workers=LOOKUP_WORKERS) as pool:
+    # Named after the worker's thread, so their lines go to its log file (logging_config)
+    prefix = f"{threading.current_thread().name}-lookup"
+    with ThreadPoolExecutor(max_workers=LOOKUP_WORKERS, thread_name_prefix=prefix) as pool:
         results = list(pool.map(look_up, todo))
 
     failed = 0
@@ -385,7 +388,7 @@ def resolve_entries(session: Session, entries: List[Dict[str, Any]]) -> List[Tup
 # ============================================================================
 
 # Bytes kept free in an M3U file name: " (999).m3u8", and the temp file's
-# leading "." and ".<pid>.tmp"
+# leading "." and ".<thread id>.tmp" (at most pid_max, 4194304)
 _M3U_NAME_RESERVE = len(" (999).m3u8") + len("..4194304.tmp")
 
 
@@ -394,7 +397,7 @@ def _pick_m3u_name(session: Session, title: str) -> str:
     # safe_name drops characters (/, [ ]...) but leaves their spaces: "A / B" -> "A  B".
     # No leading dot: a hidden file, which library scans skip ("...Ready For It").
     # Cut to leave room in the filesystem's limit for " (n).m3u8" and the
-    # temp file's ".<name>.<pid>.tmp"
+    # temp file's ".<name>.<thread id>.tmp"
     base = " ".join(safe_name(title).split()).lstrip(". ") if title else ""
     base = fit_name(base, _M3U_NAME_RESERVE) or "Playlist"
     taken = set(session.execute(select(Playlist.m3u_name).where(Playlist.m3u_name.is_not(None))).scalars())
@@ -434,8 +437,10 @@ def refresh_m3u(session: Session, playlist: Playlist) -> None:
         if path.exists() and path.read_text(encoding="utf-8") == text:
             return
         path.parent.mkdir(parents=True, exist_ok=True)
-        # Per process: several download workers can refresh one playlist at once
-        tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+        # Per thread: several workers can refresh one playlist at once. A
+        # thread's id is also unique across processes (and no longer than a
+        # process id, which _M3U_NAME_RESERVE allows for).
+        tmp = path.with_name(f".{path.name}.{threading.get_native_id()}.tmp")
         tmp.write_text(text, encoding="utf-8")
         os.replace(tmp, path)  # atomic: a library scan never reads half a file
         logger.info("Wrote %s (%s songs)", path, len(resolved))

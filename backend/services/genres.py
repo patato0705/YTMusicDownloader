@@ -8,7 +8,7 @@ neither of which needs an API key:
 - MusicBrainz: community-voted genres per release group (album) and per
   artist, specific ones ("french house", "conscious hip hop"). Many
   releases have none; artists far more often do. One request per second
-  per IP at most, which the single worker-genres process keeps to
+  per IP at most, which the single worker-genres thread keeps to
   (_MusicBrainz) -- nothing else ever calls it.
 - Deezer: one coarse genre per album ("Dance", "Rap/Hip Hop", 26 in all),
   but on nearly every album.

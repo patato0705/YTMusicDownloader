@@ -15,10 +15,10 @@ Functions:
 - cleanup_old_jobs() - Delete old finished jobs
 
 Notes:
-- The job lifecycle functions commit, so worker processes see the change at
+- The job lifecycle functions commit, so the other workers see the change at
   once; the helpers that change jobs as part of a bigger change
   (cancel_download_jobs, set_download_track_status) leave that to the caller
-- Several worker processes poll this queue concurrently (see
+- Several workers, processes and threads, poll this queue concurrently (see
   deploy/supervisord.conf), so reserve_job() must be safe against two
   workers picking the same row. It is: the claim is a conditional UPDATE
   (... WHERE status = 'queued' AND attempts = <seen>) and only the worker
@@ -254,7 +254,7 @@ def reclaim_orphaned_jobs(
         jobs/worker.py), so it's dead or wedged.
 
     Jobs currently held by *other* live workers are left alone -- with
-    several worker processes running, "reserved" no longer means orphaned.
+    several workers running, "reserved" no longer means orphaned.
 
     Args:
         session: SQLAlchemy session
