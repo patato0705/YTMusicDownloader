@@ -40,6 +40,7 @@ from ..lyrics import lrclib, ytmusic
 from ..lyrics.base import Lyrics, LyricsQuery, ProviderUnavailable
 from ..models import Job, Track, Album, Artist
 from ..services import albums as albums_svc
+from ..services import artist_ids
 from ..services import artists as artists_svc
 from ..services import charts as charts_svc
 from ..services import exclusions as exclusions_svc
@@ -759,6 +760,17 @@ def sync_artist(session: Session, artist_id: str, *, origin: str) -> Dict[str, A
         what = "an empty page" if artist_data["empty"] else "a YouTube user's channel"
         logger.warning("Artist %s is %s, not an artist: unfollowed", artist_id, what)
         return {"ok": True, "skipped": f"not an artist ({what})"}
+
+    artist_ids.learn(session, artist_data, origin=Origin(origin))
+    session.commit()
+    if artist_data["main_id"] != artist_id:
+        # Followed under another id than its main one: the same artist
+        if not artist_ids.merge(session, artist_id, artist_data["main_id"], artist_data["name"], origin=Origin(origin)):
+            return {
+                "ok": False, "error": "some of its albums can't be moved yet",
+                "retry_delay_seconds": 300, "refund_attempt": True,
+            }
+        return {"ok": True, "skipped": f"another id of artist {artist_data['main_id']}"}
 
     artist = session.get(Artist, artist_id)
     try:

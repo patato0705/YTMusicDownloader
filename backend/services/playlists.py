@@ -47,6 +47,7 @@ from ..models import Album, Job, Playlist, PlaylistEntry, Track, VideoSong
 from ..time_utils import ensure_timezone_aware, now_utc
 from ..ytm_service import adapter as ytm_adapter
 from ..ytm_service import normalizers as N
+from . import artist_ids
 from . import exclusions as exclusions_svc
 from . import subscriptions as subs_svc
 
@@ -99,6 +100,11 @@ def fetch_playlist(session: Session, playlist_id: str) -> Dict[str, Any]:
     scan itself). Raises YTMusicUnavailable when the playlist can't be read.
     """
     data = ytm_adapter.get_playlist(playlist_id)
+    # A music video can credit another id of its artist than its songs do
+    credits = [a for t in data.get("tracks") or [] for a in t.get("artists") or [] if a and a.get("id")]
+    main_ids = artist_ids.resolve_all(session, {a["id"] for a in credits})
+    for a in credits:
+        a["id"] = main_ids[a["id"]]
     tracks = [t for t in data.get("tracks") or [] if _needs_song(t)]
     known = _known_songs(session, {t["id"] for t in tracks})
     for t in tracks:

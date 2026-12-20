@@ -334,6 +334,19 @@ class UserChannel(Base):
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
 
 
+class ArtistAlias(Base):
+    """
+    Another id YouTube Music has for an artist: its official channel's,
+    which some music videos credit and which opens the same page as its main
+    id. Whatever comes in under it goes to the main one
+    (services/artist_ids.py), in the library or not.
+    """
+    __tablename__ = "artist_aliases"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    artist_id: Mapped[str] = mapped_column(String(64), nullable=False)  # the main id
+
+
 class VideoSong(Base):
     """
     The song of a music video seen in a playlist (a video has no album, its

@@ -20,7 +20,7 @@ from ..text_utils import fold
 from ..time_utils import now_utc
 from ..ytm_service import adapter as ytm_adapter
 from ..ytm_service import normalizers as N
-from . import folders
+from . import artist_ids, folders
 
 logger = logging.getLogger("services.albums")
 
@@ -215,6 +215,9 @@ def fetch_and_upsert_album(
     album_id = album_data["id"]
     tracks = album_data["tracks"]
 
+    # Its main id: merged into it since this import was queued, or credited
+    # by another one (services/artist_ids.py)
+    artist_id = artist_ids.resolve(session, artist_id)
     # Deleted from the library meanwhile (its albums with it): storing the
     # album now would bring the artist back. Read from the DB, not the
     # session's identity map, which may still hold it.
@@ -226,7 +229,7 @@ def fetch_and_upsert_album(
     # artist page can spell it differently ("CG5" / "Cg5") and its name wins.
     if not artist_id and album_data["artists"]:
         first = album_data["artists"][0]
-        artist_id = first.get("id")
+        artist_id = artist_ids.resolve(session, first.get("id"))
         if artist_id and session.get(Artist, artist_id) is None:
             upsert_artist(session, artist_id=artist_id, name=first.get("name"))
 

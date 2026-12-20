@@ -57,7 +57,7 @@ export default function Artist(): JSX.Element {
     fetchedRevision.current = revision;
     const data = await getArtist(id);
     // A heart clicked but not saved yet keeps what the screen shows
-    const liked = likeSync.unsaved().get(id);
+    const liked = likeSync.unsaved().get(data.artist.id);
     return liked === undefined ? data : { ...data, liked };
   };
 
@@ -109,7 +109,8 @@ export default function Artist(): JSX.Element {
   }
 
   const { artist, albums: releases } = page;
-  const id = artistId!;
+  // Its main id, which the link may not have (an artist can have two)
+  const id = artist.id;
   const followed = page.subscription_mode === 'full';
   // Only artists of the library can be liked: their similar artists are known
   const inLibrary = page.subscription_mode != null;

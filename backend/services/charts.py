@@ -32,6 +32,7 @@ from ..models import (
 )
 from ..time_utils import ensure_timezone_aware, now_utc
 from ..ytm_service import adapter as ytm_adapter
+from . import artist_ids
 from . import exclusions as exclusions_svc
 
 logger = logging.getLogger("services.charts")
@@ -238,6 +239,8 @@ def sync_chart(session: Session, country_code: str) -> Dict[str, Any]:
         raise
 
     top = [a for a in artists[:subscription.top_n_artists] if a.get("id")]
+    main_ids = artist_ids.resolve_all(session, {a["id"] for a in top})
+    top = [{**a, "id": main_ids[a["id"]]} for a in top]
     _note_sightings(session, country_code, {a["id"] for a in top})
     followed_ids = get_followed_artist_ids(session)
     # Unfollowed or deleted from the library: not followed again
