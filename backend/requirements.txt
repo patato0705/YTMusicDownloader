@@ -14,8 +14,8 @@
 # wants, "deno" a deno binary from PyPI -- so the three always move together.
 # Without them the `web` client is skipped: some formats go missing and
 # age-restricted videos fail even with valid account cookies.
-fastapi==0.165.2
-uvicorn[standard]==0.56.0
+fastapi==0.168.1
+uvicorn[standard]==0.57.0
 ytmusicapi==1.12.4
 yt-dlp[default,deno]
 requests==2.34.2

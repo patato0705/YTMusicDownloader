@@ -2,5 +2,5 @@
 # local runs. Not in the Docker image: backend/tests is left out of it
 # (.dockerignore). Pinned like backend/requirements.txt, and kept up to
 # date by Dependabot (.github/dependabot.yml).
-ruff==0.17.6
+ruff==0.17.7
 pytest==9.2.0
