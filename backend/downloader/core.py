@@ -222,6 +222,14 @@ def _ydl_options(job_dir: Path, cookiefile: Union[str, Path]) -> Dict[str, Any]:
             {"key": "FFmpegExtractAudio", "preferredcodec": YDL_PREFERRED_CODEC}
         ],
         "retries": 3,
+        # Half yt-dlp's default of 20 s: a video server that doesn't answer
+        # costs one connect timeout per try (4 with "retries": 3), so about
+        # 43 s instead of 83 s. Measured over a home connection: connect
+        # ~10 ms, first byte ~100 ms, and in 16,000 downloads only two
+        # waits ran out, both stalls that the retry got past. 10 s leaves
+        # room for slower links (a VPN). It's also the longest wait for the
+        # next bytes once connected.
+        "socket_timeout": 10,
         "continuedl": True,
     }
     if _ipv4_only():
