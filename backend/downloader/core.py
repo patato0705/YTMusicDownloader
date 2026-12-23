@@ -1,7 +1,9 @@
 # backend/downloader/core.py
 from __future__ import annotations
+import functools
 import logging
 import shutil
+import socket
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
@@ -162,8 +164,37 @@ def download_track_by_videoid(
     return str(dest_path), moved_cover
 
 
+@functools.cache
+def _ipv4_only() -> bool:
+    """
+    Whether downloads use IPv4 only: when this container has no IPv6 route,
+    checked once per process. Docker bridge networks have none by default,
+    and yt-dlp, trying each address in turn and raising only the last
+    error, then reports an IPv4 timeout as "[Errno 101] Network is
+    unreachable" from the IPv6 attempt. Connecting a UDP socket sends
+    nothing: it only looks for a route, and fails at once without one.
+
+    Two switches, one per yt-dlp HTTP handler: source_address (yt-dlp's
+    --force-ipv4, set in _ydl_options) filters the addresses its urllib
+    handler tries, but its requests handler passes it on to urllib3, which
+    still tries IPv6 and fails to bind 0.0.0.0 there ("Failed to resolve").
+    urllib3 looks up IPv4 addresses only once told the host has no IPv6,
+    which holds for the whole process: without a route, no IPv6 attempt of
+    anything else in it could work either.
+    """
+    try:
+        with socket.socket(socket.AF_INET6, socket.SOCK_DGRAM) as probe:
+            probe.connect(("2001:4860:4860::8888", 53))
+    except OSError:
+        import urllib3.util.connection
+        urllib3.util.connection.HAS_IPV6 = False
+        logger.info("No IPv6 route: downloads use IPv4 only")
+        return True
+    return False
+
+
 def _ydl_options(job_dir: Path, cookiefile: Union[str, Path]) -> Dict[str, Any]:
-    return {
+    options = {
         "format": YDL_FORMAT,
         "cookiefile": str(cookiefile),
         "outtmpl": str(job_dir / "song.%(ext)s"),
@@ -193,3 +224,7 @@ def _ydl_options(job_dir: Path, cookiefile: Union[str, Path]) -> Dict[str, Any]:
         "retries": 3,
         "continuedl": True,
     }
+    if _ipv4_only():
+        # Errors then show the real IPv4 failure (see _ipv4_only)
+        options["source_address"] = "0.0.0.0"
+    return options
