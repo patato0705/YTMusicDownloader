@@ -768,7 +768,7 @@ YouTube is rate-limiting you: wait it out, it resolves on its own (see [Rate lim
 <summary><b>A track fails with an age-restriction error</b></summary>
 <br>
 
-Upload account cookies (see [Age-restricted tracks](#age-restricted-tracks)). Such tracks are retried once a day, up to 5 attempts; after that they're marked failed, and *Retry missing tracks* on the album page queues them again.
+Upload account cookies (see [Age-restricted tracks](#age-restricted-tracks)). Such a track is marked failed at once, since retrying can't help without them; uploading cookies queues every age-restricted track again.
 </details>
 
 <details>

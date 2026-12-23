@@ -104,15 +104,6 @@ _YOUTUBE_THROTTLE_MARKERS = (
 # second track refused tells them apart (jobs.gate.note_download_refused).
 _YOUTUBE_REFUSED_MARKER = "http error 403"
 
-# yt-dlp errors that mean "this video needs a signed-in, age-verified
-# account" -- the one case the user's own cookie jar is used for.
-_YOUTUBE_AGE_GATE_MARKERS = (
-    "sign in to confirm your age",
-    "age-restricted",
-    "age restricted",
-    "inappropriate for some users",
-)
-
 
 def _error_text(error: Any) -> str:
     # yt-dlp quotes YouTube's message verbatim, curly apostrophe included
@@ -133,11 +124,6 @@ def _is_youtube_rate_limit_error(error: Any) -> bool:
 def _is_youtube_refused_error(error: Any) -> bool:
     """A 403 from YouTube: this video, or the IP (see _YOUTUBE_REFUSED_MARKER)."""
     return _YOUTUBE_REFUSED_MARKER in _error_text(error)
-
-
-def _is_youtube_age_gate_error(error: Any) -> bool:
-    text = _error_text(error)
-    return any(marker in text for marker in _YOUTUBE_AGE_GATE_MARKERS)
 
 
 def _user_cookiefile_available() -> bool:
@@ -209,7 +195,7 @@ def _download_with_fallbacks(track_id: str, **metadata: Any) -> Tuple[str, Optio
             with lock:
                 return download_track_by_videoid(video_id=track_id, cookiefile=cookiefile, **metadata)
         except Exception as error:
-            if _is_youtube_age_gate_error(error):
+            if tracks_svc.is_age_gate_error(error):
                 if not user_jar_tried and _user_cookiefile_available():
                     user_jar_tried = True
                     cookiefile = YDL_USER_COOKIEFILE
@@ -264,7 +250,7 @@ def _download_track(session: Session, track_id: str, *, origin: str) -> Dict[str
 
     A failure keeps the reason on the track; the worker's next step
     (jobqueue.mark_job_failed) settles its status: "queued" for a retry,
-    "failed" once out of attempts.
+    "failed" once out of attempts, or at once for an age-gated video.
     """
     track = session.get(Track, track_id)
     if not track:
@@ -440,21 +426,25 @@ def _download_failed(session: Session, track_id: str, error: Exception) -> Dict[
     elif not refused:
         logger.error("Download failed for track %s", track_id, exc_info=error)
 
+    age_gated = tracks_svc.is_age_gate_error(error)
+    if age_gated:
+        hint = (
+            "Age-restricted even with the uploaded account cookies (is that account age-verified?)"
+            if _user_cookiefile_available()
+            else "Age-restricted: upload cookies from a signed-in YouTube account in the admin panel"
+        )
+        error = f"{hint} -- {error}"
+
     track = session.get(Track, track_id)
     if track:
         track.last_error = tracks_svc.truncate_error(error)
         session.commit()
 
-    if _is_youtube_age_gate_error(error):
-        # Nothing will change until someone uploads account cookies (or the
-        # uploaded ones are from an account that isn't age-verified), so
-        # don't burn attempts every five minutes.
-        hint = (
-            "age-restricted even with the uploaded account cookies (is that account age-verified?)"
-            if _user_cookiefile_available()
-            else "age-restricted; upload cookies from a signed-in YouTube account in the admin panel"
-        )
-        return {"ok": False, "error": f"Download failed: {hint} -- {error}", "retry_delay_seconds": 86400}
+    if age_gated:
+        # Failed for good at once: retrying can't help until account cookies
+        # are uploaded, and the upload requeues every age-gated track
+        # (services.tracks.requeue_age_gated)
+        return {"ok": False, "error": f"Download failed: {error}"}
 
     if refused:
         # The IP or this one video? (jobs.gate.note_download_refused)

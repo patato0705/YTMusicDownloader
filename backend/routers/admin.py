@@ -31,6 +31,7 @@ from .. import config, schedules
 from .. import settings as settings_module
 from ..db import get_session
 from ..dependencies import require_admin
+from ..jobs.priorities import Origin
 from ..models import User
 from ..schemas import (
     UserResponse,
@@ -45,6 +46,7 @@ from ..schemas import (
 from ..services import admin as admin_svc
 from ..services import auth as auth_svc
 from ..services import login_throttle
+from ..services import tracks as tracks_svc
 from ..time_utils import now_utc
 from ..ytm_service.client import reset_client
 
@@ -421,10 +423,12 @@ def get_youtube_cookies(current_user: User = Depends(require_admin)) -> YoutubeC
 def upload_youtube_cookies(
     payload: YoutubeCookiesUpload,
     current_user: User = Depends(require_admin),
+    session: Session = Depends(get_session),
 ) -> YoutubeCookiesStatus:
     """
     Store a browser-exported cookies.txt as the account jar. Used only as a
-    fallback for age-restricted tracks (see jobs.tasks.download_track).
+    fallback for age-restricted tracks (see jobs.tasks.download_track),
+    which are downloaded again now.
     """
     try:
         count = _count_netscape_cookies(payload.content)
@@ -443,6 +447,10 @@ def upload_youtube_cookies(
         raise HTTPException(status_code=500, detail=f"Failed to save cookies: {e}")
 
     logger.info("YouTube account cookies uploaded by user %s (%d cookies)", current_user.id, count)
+    requeued = tracks_svc.requeue_age_gated(session, user_id=current_user.id, origin=Origin.USER)
+    session.commit()
+    if requeued:
+        logger.info("Requeued %d age-restricted track(s) for the new account cookies", requeued)
     return _youtube_cookies_status()
 
 
