@@ -8,7 +8,8 @@ Track.status is one of:
                  and rate-limit pauses; last_error says why it's retrying)
 - "downloading": a worker is on it
 - "done":        on disk
-- "failed":      its download job ran out of attempts
+- "failed":      its download job ran out of attempts, or the video is
+                 age-gated (no retry helps until account cookies are uploaded)
 
 "queued" must always mean a live job exists: whatever creates, requeues or
 drops a download_track job updates its track in the same transaction
@@ -23,6 +24,7 @@ from sqlalchemy.orm import Session
 from ..jobs.jobqueue import enqueue_job, pending_jobs
 from ..jobs.priorities import Origin, promote
 from ..models import Track
+from ..time_utils import ensure_timezone_aware, now_utc
 
 logger = logging.getLogger("services.tracks")
 
@@ -93,6 +95,21 @@ def truncate_error(error: Optional[Any]) -> Optional[str]:
         return None
     text = str(error).strip()
     return text[:MAX_ERROR_LENGTH] if text else None
+
+
+# yt-dlp errors that mean "this video needs a signed-in, age-verified
+# account" (lower-cased): the one case the admin's account cookies are for
+AGE_GATE_MARKERS = (
+    "sign in to confirm your age",
+    "age-restricted",
+    "age restricted",
+    "inappropriate for some users",
+)
+
+
+def is_age_gate_error(error: Optional[Any]) -> bool:
+    text = str(error or "").lower()
+    return any(marker in text for marker in AGE_GATE_MARKERS)
 
 
 # ============================================================================
@@ -178,3 +195,33 @@ def queue_album_downloads(
     """queue_track_downloads() for every track of an album. Does not commit."""
     tracks = session.query(Track).filter(Track.album_id == album_id).all()
     return queue_track_downloads(session, tracks, user_id=user_id, origin=origin)
+
+
+def requeue_age_gated(session: Session, user_id: Optional[int] = None, *, origin: Origin) -> int:
+    """
+    Download again, now, every track whose last download was age-gated:
+    called when account cookies are uploaded, the only thing that can make
+    such a download work. Failed ones get a new job; one still waiting on a
+    job (a retry scheduled before age-gated downloads failed at once) has
+    that job brought forward. Does not commit.
+
+    Returns the number of tracks requeued.
+    """
+    tracks = [
+        t for t in session.query(Track).filter(
+            Track.status.in_(("failed", "queued")), Track.last_error.isnot(None)
+        ).all()
+        if is_age_gate_error(t.last_error)
+    ]
+    failed = [t for t in tracks if t.status == "failed"]
+    count = queue_track_downloads(session, failed, user_id=user_id, origin=origin)
+
+    waiting = [t.id for t in tracks if t.status == "queued"]
+    if waiting:
+        now = now_utc()
+        for job in pending_jobs(session, "download_track", statuses=("queued",), track_id=waiting):
+            if job.scheduled_at is not None and ensure_timezone_aware(job.scheduled_at) > now:
+                job.scheduled_at = now
+                count += 1
+            promote(job, origin)
+    return count
