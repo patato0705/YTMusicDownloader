@@ -14,8 +14,8 @@
 # wants, "deno" a deno binary from PyPI -- so the three always move together.
 # Without them the `web` client is skipped: some formats go missing and
 # age-restricted videos fail even with valid account cookies.
-fastapi==0.165.2
-uvicorn[standard]==0.56.0
+fastapi==0.168.4
+uvicorn[standard]==0.58.0
 ytmusicapi==1.12.4
 yt-dlp[default,deno]
 requests==2.34.2
@@ -30,7 +30,7 @@ httpx==0.29.0
 bcrypt==5.1.0
 PyJWT==2.15.1
 joserfc==1.8.0
-python-multipart==0.0.34
+python-multipart==0.0.37
 mutagen==1.48.1
 # Not imported by the app: the process manager the Docker image runs
 # web/workers/scheduler under (deploy/supervisord.conf).
