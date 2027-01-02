@@ -414,6 +414,7 @@ The three single sign-on settings are shown only when [single sign-on](#single-s
 | Setting | Default | Description |
 |---|---|---|
 | Max concurrent downloads | 1 | Parallel YouTube downloads. Capped by `DOWNLOAD_WORKERS`. Every extra stream from one IP raises the odds of being rate-limited. |
+| Minimum time between downloads | 15 s | Counted from the start of one download to the start of the next, **all download workers together**: 15 s is at most about 240 tracks an hour, with one worker or three. After a quiet spell the first 20 tracks start without waiting, so a single album stays fast. 0 turns it off. |
 | Rate-limit pause | 10 min | How long all downloads stop after a rate limit. Doubles on each consecutive pause (up to 16×) until a download succeeds. |
 | YouTube account cookies | none | See [Age-restricted tracks](#age-restricted-tracks) |
 
@@ -546,6 +547,8 @@ The jar is used **only** as a fallback for tracks that fail with an age-gate err
 
 ### Rate limiting
 
+Downloads are spaced out to stay under YouTube's limits: [yt-dlp's wiki](https://github.com/yt-dlp/yt-dlp/wiki/Extractors) puts them at about 300 videos an hour for a guest. Long queues take time because of it: about 4 hours for 1,000 tracks at the default *Minimum time between downloads*. It lowers the odds of being blocked, it can't rule it out.
+
 Downloads use an anonymous session. When YouTube throttles it ("rate-limited", "confirm you're not a bot", HTTP 429...):
 
 1. the worker discards its cookie jar and retries once with a fresh session;
@@ -556,7 +559,7 @@ Downloads use an anonymous session. When YouTube throttles it ("rate-limited", "
 <p align="center"><img src="docs/screenshots/rate-limit.png" width="520" alt="Rate-limit indicator in the navbar, with the time downloads resume"></p>
 
 > [!TIP]
-> Keeping *Max concurrent downloads* at 1 is the best way to avoid this in the first place.
+> Keeping *Max concurrent downloads* at 1 and the *Minimum time between downloads* at 15 s or more is the best way to avoid this in the first place.
 
 ### Backup and migration
 
@@ -761,7 +764,7 @@ Restart the container. yt-dlp is updated from PyPI at every start, to the newest
 <summary><b>Everything is paused, with a red <i>!</i> in the navbar</b></summary>
 <br>
 
-YouTube is rate-limiting you: wait it out, it resolves on its own (see [Rate limiting](#rate-limiting)). If it keeps happening, lower *Max concurrent downloads*.
+YouTube is rate-limiting you: wait it out, it resolves on its own (see [Rate limiting](#rate-limiting)). If it keeps happening, lower *Max concurrent downloads* and raise the *Minimum time between downloads*.
 </details>
 
 <details>

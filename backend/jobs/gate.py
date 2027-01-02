@@ -3,13 +3,16 @@
 Throttle for the download workers.
 
 Several download worker processes run side by side (deploy/supervisord.conf),
-but how many of them may actually talk to YouTube at once is decided here,
-from two settings the workers re-read on every poll:
+but how many of them may actually talk to YouTube at once, and how often,
+is decided here, from settings the workers re-read on every poll:
 
 - download.max_concurrent: how many workers are active. Worker N (from its
   WORKER_NAME suffix) takes download jobs only while N < max_concurrent;
   the rest idle. Tunable live from the admin panel, capped at the number
   of processes supervisord started (config.DOWNLOAD_WORKERS).
+- download.min_interval_seconds: the least time between the start of two
+  downloads, all workers together, to stay under YouTube's limits rather
+  than find them (spacing_wait).
 - download.paused_until: set by pause_downloads() when a download still
   hits YouTube's rate limit after a cookie reset. While it's in the future
   *no* worker takes download jobs -- with one IP, the other workers
@@ -24,9 +27,11 @@ import logging
 from datetime import datetime, timedelta
 from typing import Optional
 
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from .. import config
+from ..models import Setting
 from ..settings import get_setting, set_setting
 from ..time_utils import now_utc, ensure_timezone_aware
 
@@ -65,6 +70,56 @@ def downloads_paused_until(session: Session) -> Optional[datetime]:
     return until if until and until > now_utc() else None
 
 
+# Downloads that may start without waiting after a quiet spell, so that one
+# album doesn't take minutes. Each comes back after one interval without a
+# download.
+SPACING_BURST = 20
+SPACED_UNTIL = "download.spaced_until"
+
+
+def _spacing(session: Session, now: datetime) -> tuple[timedelta, datetime]:
+    """
+    (the interval, the time the downloads started so far are spread until).
+    Each download pushes that time one interval further. Capped at a full
+    burst from now, plus one interval per worker for those starting at the
+    same moment: past that it's a setting that was lowered or a clock set
+    back, and the old wait no longer applies.
+    """
+    interval = timedelta(seconds=max(0, _int_setting(session, "download.min_interval_seconds", 0)))
+    until = _time_setting(session, SPACED_UNTIL) or now
+    return interval, min(max(until, now), now + (SPACING_BURST + config.DOWNLOAD_WORKERS) * interval)
+
+
+def spacing_wait(session: Session) -> float:
+    """
+    Seconds before the next download may start, 0 when it may now. The wait
+    is shared: whichever worker asks gets the same answer, so more workers
+    never add up to more downloads an hour. Two of them asking at the same
+    moment can both start; the next wait is then longer by as much.
+    """
+    now = now_utc()
+    interval, until = _spacing(session, now)
+    return max(0.0, (until - now - (SPACING_BURST - 1) * interval).total_seconds())
+
+
+def note_download_started(session: Session) -> None:
+    """
+    Count a download towards the spacing, just before it starts. Takes
+    SQLite's write lock first, so two workers starting at once both count.
+    Commits.
+    """
+    row = session.get(Setting, SPACED_UNTIL)
+    if row is None or _int_setting(session, "download.min_interval_seconds", 0) <= 0:
+        return
+    # A write that changes nothing, for the lock
+    session.execute(update(Setting).where(Setting.key == SPACED_UNTIL).values(value=Setting.value))
+    session.refresh(row)  # as the last worker left it, not as loaded before the lock
+    interval, until = _spacing(session, now_utc())
+    # Not set_setting: it logs every change, and this is one per track
+    row.set_value((until + interval).isoformat())
+    session.commit()
+
+
 # Each consecutive pause (no successful download in between) doubles the
 # duration, up to base * 2**MAX_PAUSE_DOUBLINGS: 10 min -> 20 -> 40 -> 80 ->
 # 160 at the default. A bot check can last hours, and probing it every ten
@@ -90,6 +145,9 @@ def pause_downloads(session: Session, reason: str) -> datetime:
 
     set_setting(session, "download.paused_until", until.isoformat(), commit=False)
     set_setting(session, "download.pause_streak", streak + 1, commit=False)
+    # No burst right after the pause: that's no time to hurry
+    interval = timedelta(seconds=max(0, _int_setting(session, "download.min_interval_seconds", 0)))
+    set_setting(session, SPACED_UNTIL, (until + SPACING_BURST * interval).isoformat(), commit=False)
     session.commit()
     logger.warning(
         "Paused all downloads for %s min (strike %s) until %s: %s",

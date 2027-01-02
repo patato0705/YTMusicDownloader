@@ -576,6 +576,10 @@
             "label": "Max concurrent downloads",
             "description": "Tracks downloaded from YouTube at the same time. Metadata and lyrics already run in parallel; this only adds download streams, and every extra one from a single IP raises the odds of being rate-limited. Applies without a restart; the ceiling is the DOWNLOAD_WORKERS environment variable."
           },
+          "min_interval_seconds": {
+            "label": "Minimum time between downloads",
+            "description": "Seconds from the start of one download to the start of the next, counted for all workers together. Example: at 15, about 240 tracks an hour in total, whether 1 or 3 download at the same time. Extra workers only help when a track takes longer than this to download. After a quiet spell, the first 20 tracks start without waiting, so a single album stays fast. Higher lowers the risk of being blocked by YouTube; 0 turns it off."
+          },
           "rate_limit_pause_minutes": {
             "label": "Rate-limit pause",
             "description": "Minutes all downloads stop for when YouTube rate-limits or bot-checks us, so the other workers don't turn a temporary limit into a ban. Doubles on each consecutive pause (up to 16x) until a download succeeds again."

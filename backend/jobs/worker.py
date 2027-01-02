@@ -34,8 +34,9 @@ class Worker:
     metadata imports, and vice versa. Download workers are the only ones
     that talk to YouTube for media, so how many of them are *active* is
     what bounds the rate-limit exposure: that's decided per poll by
-    jobs.gate (the download.max_concurrent setting and the rate-limit
-    pause), not by how many processes supervisord started.
+    jobs.gate (the download.max_concurrent setting, the minimum time
+    between downloads and the rate-limit pause), not by how many processes
+    supervisord started.
 
     Behaviour:
       - Reserve jobs using jobqueue.reserve_job(session, worker_name, job_types)
@@ -147,7 +148,8 @@ class Worker:
         """
         Job types to reserve on this poll: the worker's scope, minus
         download_track while the gate says this worker shouldn't download
-        (paused after a rate limit, or above download.max_concurrent).
+        (paused after a rate limit, above download.max_concurrent, or too
+        soon after the last downloads).
         None means "any type"; [] means "nothing right now".
         """
         scope = self.job_types if self.job_types is not None else list(ALL_JOB_TYPES)
@@ -156,15 +158,17 @@ class Worker:
 
         try:
             allowed, reason = gate.worker_may_download(session, self.worker_index)
+            too_soon = allowed and gate.spacing_wait(session) > 0
         except Exception:
             logger.exception("Download gate check failed; assuming allowed")
-            allowed, reason = True, ""
+            allowed, reason, too_soon = True, "", False
 
         if allowed:
             if self._gate_reason is not None:
                 logger.info("Worker %s resuming downloads", self.worker_name)
                 self._gate_reason = None
-            return self.job_types
+            # Not logged: with a long queue it's the case before every track
+            return [t for t in scope if t != gate.DOWNLOAD_JOB_TYPE] if too_soon else self.job_types
 
         if reason != self._gate_reason:
             logger.info("Worker %s not taking download jobs: %s", self.worker_name, reason)

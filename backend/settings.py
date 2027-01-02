@@ -175,6 +175,16 @@ DEFAULT_SETTINGS = {
         "max": lambda: config.DOWNLOAD_WORKERS,
         "description": "Maximum concurrent downloads",
     },
+    "download.min_interval_seconds": {
+        # Shared by all download workers, with a few downloads let through at
+        # once after a quiet spell (jobs.gate.spacing_wait). YouTube allows a
+        # guest about 300 videos an hour (yt-dlp's wiki): 15 s is 240.
+        "value": 15,
+        "type": "int",
+        "min": 0,
+        "max": 600,
+        "description": "Minimum seconds between the start of two downloads, all workers together (0: no wait)",
+    },
     "download.rate_limit_pause_minutes": {
         # When a download still hits YouTube's rate limit after a cookie
         # reset, *all* download workers stop taking jobs for this long
@@ -205,6 +215,14 @@ DEFAULT_SETTINGS = {
         "type": "string",
         "internal": True,
         "description": "Downloads are paused until this time (set automatically on rate limit)",
+    },
+    "download.spaced_until": {
+        # ISO time up to which the downloads started so far use up the
+        # minimum time between downloads (jobs.gate.spacing_wait)
+        "value": "",
+        "type": "string",
+        "internal": True,
+        "description": "Time the downloads started so far are spread until (set automatically)",
     },
     "download.last_refused": {
         # "<track id> <ISO time>" of the last download YouTube refused with a

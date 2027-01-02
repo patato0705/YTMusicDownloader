@@ -287,6 +287,12 @@ def _download_track(session: Session, track_id: str, *, origin: str) -> Dict[str
         subs_svc.check_and_update_album_download_status(session, album_id)
     session.commit()
 
+    try:
+        gate.note_download_started(session)
+    except Exception:
+        logger.exception("Failed to count the download of track %s towards the spacing", track_id)
+        session.rollback()
+
     logger.info("Downloading track %s: %s", track_id, track.title)
     file_path, moved_cover = _download_with_fallbacks(track_id, **metadata)
 
