@@ -24,6 +24,7 @@ from ..models import Album, Job, Track, User
 from ..settings import feature_enabled
 from ..time_utils import now_utc
 from ..services import albums as albums_svc
+from ..services import credits as credits_svc
 from ..services import exclusions as exclusions_svc
 from ..services import subscriptions as subs_svc
 from ..services import tracks as tracks_svc
@@ -117,6 +118,7 @@ def get_album(
         raise ytmusic_unavailable()
 
     artist = album_data["artists"][0] if album_data["artists"] else None
+    artists = credits_svc.shown(session, [album_data["artists"]])[0]
     tracks = [_ytmusic_track(t) for t in album_data["tracks"]]
     if album:
         downloading = album["mode"] == "download"
@@ -125,7 +127,7 @@ def get_album(
             "mode": album["mode"],
             "needs_import": downloading and not pending_jobs(session, "import_album", browse_id=album_id),
             "excluded": _excluded(session, album_id, album["artist"] or artist),
-            "album": {**album, "artist": album["artist"] or artist},
+            "album": {**album, "artist": album["artist"] or artist, "artists": artists or album["artists"]},
             "tracks": tracks,
         }
     return {
@@ -137,6 +139,7 @@ def get_album(
             "id": album_data["id"],
             "title": album_data["title"],
             "artist": artist,
+            "artists": artists,
             "year": album_data["year"],
             "type": album_data["type"],
             "thumbnail": album_data["cover"],

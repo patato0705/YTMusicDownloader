@@ -82,6 +82,9 @@ class Album(Base):
         nullable=True,
         index=True,
     )
+    # Everyone YouTube Music credits it to, [{"id", "name"}], as Track.artists
+    # (services/credits.py); None until its page is read (import_album)
+    artists: Mapped[Optional[List[Dict[str, Optional[str]]]]] = mapped_column(JSON, nullable=True)
     playlist_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     year: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
     image_local: Mapped[Optional[str]] = mapped_column(String(2048), nullable=True)

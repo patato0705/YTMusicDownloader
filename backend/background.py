@@ -36,7 +36,7 @@ logger = logging.getLogger("background")
 # about two thirds of the work, which one worker would then carry alone --
 # and the queue's priorities (jobs/priorities.py) already keep a big chart
 # from holding up what a user asked for.
-METADATA_JOB_TYPES = ("sync_chart", "sync_playlist", "find_video_songs", "sync_artist", "import_album")
+METADATA_JOB_TYPES = ("sync_chart", "sync_playlist", "find_video_songs", "sync_artist", "import_album", "tag_artists")
 METADATA_WORKERS = 3
 
 # (name, job types) of each worker. One genre worker on purpose: MusicBrainz

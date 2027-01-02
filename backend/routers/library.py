@@ -28,6 +28,7 @@ from ..dependencies import require_auth, require_admin, require_member_or_admin
 from ..downloader.cover import move_file
 from ..jobs.jobqueue import cancel_download_jobs
 from ..models import Artist, Album, Track, ArtistSubscription, Job, Playlist, PlaylistEntry, User
+from ..services import credits as credits_svc
 from ..services import exclusions as exclusions_svc
 from ..services import folders as folders_svc
 from ..services import playlists as playlists_svc
@@ -272,6 +273,7 @@ def list_followed_albums(
         if not rows:
             return {"albums": [], "total": 0}
 
+        credited = credits_svc.album_artists(db, [row[0] for row in rows])
         result = []
         for (
             album, artist_db_id, artist_name, total, downloaded, failed,
@@ -300,6 +302,8 @@ def list_followed_albums(
                     "id": artist_db_id,
                     "name": artist_name,
                 } if artist_db_id else None,
+                # Everyone it's credited to, its artist above included
+                "artists": credited[album.id],
                 "year": album.year,
                 "type": album.type or "Album",
                 "mode": album.mode,
@@ -603,7 +607,7 @@ def delete_artist_from_library(
 
         # 5. Delete the artist folder from disk, unless it's one that isn't
         # the artist's (e.g. an artist called "Playlists")
-        if artist_folder and artist_folder.is_dir() and artist_folder != playlists_svc.m3u_dir():
+        if artist_folder and artist_folder.is_dir() and not folders_svc.is_shared(artist_folder):
             shutil.rmtree(artist_folder, ignore_errors=True)
 
         db.commit()

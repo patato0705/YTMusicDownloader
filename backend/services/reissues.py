@@ -92,7 +92,7 @@ def adopt(session: Session, old: Album, new_id: str, release: Dict[str, Any]) ->
     The old row goes. Its next import (last_synced_at cleared) brings its
     tracklist and cover up to date. Does not commit.
     """
-    old_id, folder = old.id, old.folder
+    old_id, folder, artists = old.id, old.folder, old.artists
     new = Album(
         id=new_id,
         title=release.get("title") or old.title,
@@ -120,6 +120,8 @@ def adopt(session: Session, old: Album, new_id: str, release: Dict[str, Any]) ->
     session.expunge(old)
     session.execute(delete(Album).where(Album.id == old_id))
     new.folder = folder
+    if artists:
+        new.artists = artists
     session.flush()
     logger.info("Album %s (%s) is now %s (%s) on YouTube Music: moved", old_id, old.title, new_id, new.title)
     return new

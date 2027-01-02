@@ -77,7 +77,8 @@ def download_track_by_videoid(
     video_id: str,
     cookiefile: Union[str, Path],
     dest_dir: Path,
-    artist_name: Optional[str] = None,
+    artists: Optional[List[str]] = None,
+    album_artist: Optional[str] = None,
     album_name: Optional[str] = None,
     track_title: Optional[str] = None,
     track_number: Optional[int] = None,
@@ -96,6 +97,7 @@ def download_track_by_videoid(
             of an album moves it from COVERS_DIR into the album folder as
             cover.jpg; later tracks find it there.
         genres: The album's genres, for the genre tag
+        artists, album_artist: the artist tags (services/credits.py)
 
     Returns:
         (file path, the cover's new path when this call moved it, else None)
@@ -149,7 +151,8 @@ def download_track_by_videoid(
         dest_path,
         title=track_title or f"track_{video_id}",
         album=album_name or "Unknown Album",
-        artist=artist_name or "Unknown",
+        artists=artists or [album_artist or "Unknown"],
+        album_artist=album_artist or "Unknown",
         cover_path=album_cover,
         track_number=track_number,
         year=year,

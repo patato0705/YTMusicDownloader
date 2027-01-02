@@ -97,13 +97,19 @@ def image_id(url: Optional[str]) -> Optional[str]:
     return url.partition("=")[0]
 
 
+# What YouTube Music credits a compilation to, with no artist page behind it.
+# The same in every language the app can ask for but Chinese
+VARIOUS_ARTISTS = "Various Artists"
+_VARIOUS_ARTISTS_NAMES = {"various artists", "群星"}
+
+
 def normalize_artist_entry(raw: Any) -> Dict[str, Optional[str]]:
     """
     An artist reference as {"id", "name"}, from a dict (browseId/id/channelId,
     name/title, or a nested navigationEndpoint) or a plain name.
     """
     if isinstance(raw, str):
-        return {"id": None, "name": raw}
+        raw = {"name": raw}
     if not isinstance(raw, dict):
         return {"id": None, "name": None}
     aid = raw.get("id") or raw.get("browseId") or raw.get("channelId")
@@ -111,6 +117,8 @@ def normalize_artist_entry(raw: Any) -> Dict[str, Optional[str]]:
         endpoint = (raw.get("navigationEndpoint") or {}).get("browseEndpoint") or {}
         aid = endpoint.get("browseId") if isinstance(endpoint, dict) else None
     name = raw.get("name") or raw.get("title") or raw.get("artist")
+    if not aid and str(name or "").strip().casefold() in _VARIOUS_ARTISTS_NAMES:
+        name = VARIOUS_ARTISTS
     return {"id": str(aid) if aid else None, "name": str(name) if name else None}
 
 
@@ -191,7 +199,8 @@ def normalize_search_item(it: Any, allowed_types: set) -> Optional[Dict[str, Any
             "thumbnail": _artist_card_thumbnail(it),
         }
     # album
-    main_artist = normalize_artist_entry((it.get("artists") or [None])[0])
+    artists = [a for a in map(normalize_artist_entry, it.get("artists") or []) if a["name"]]
+    main_artist = artists[0] if artists else {"id": None, "name": None}
     return {
         "resultType": kind,
         "id": it.get("browseId") or it.get("id") or it.get("playlistId"),
@@ -199,6 +208,7 @@ def normalize_search_item(it: Any, allowed_types: set) -> Optional[Dict[str, Any
         "thumbnail": best_thumbnail(it.get("thumbnails")),
         "artist": main_artist["name"] or "Unknown Artist",
         "artist_id": main_artist["id"],
+        "artists": artists,
         "year": it.get("year") or None,
         "type": it.get("type") or "Album",
         # Its audio playlist; missing on stale entries (adapter._live_albums)

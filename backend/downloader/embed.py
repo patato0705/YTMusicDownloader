@@ -45,7 +45,7 @@ def _open(path: Path) -> AudioFile:
 
 
 def _set_text(audio: AudioFile, field: str, values: List[str]) -> None:
-    """Replace a text tag (several values for genres); an empty list removes it."""
+    """Replace a text tag (several values for genres and artists); an empty list removes it."""
     key = _KEYS[field][0 if isinstance(audio, MP4) else 1]
     if values:
         audio[key] = list(values)
@@ -74,10 +74,16 @@ def _set_cover(audio: AudioFile, data: bytes, is_png: bool) -> None:
     audio["METADATA_BLOCK_PICTURE"] = [base64.b64encode(picture.write()).decode("ascii")]
 
 
-def _edit(file_path: Union[str, Path], what: str, edit: Callable[[AudioFile], None]) -> bool:
+def _get_text(audio: AudioFile, field: str) -> List[str]:
+    """A text tag's values, [] without one."""
+    return list(audio.get(_KEYS[field][0 if isinstance(audio, MP4) else 1]) or [])
+
+
+def _edit(file_path: Union[str, Path], what: str, edit: Callable[[AudioFile], Optional[bool]]) -> bool:
     """
     Change some tags of a file with `edit(audio)`, leaving every other tag
-    alone. Returns whether it was written; errors are logged, not raised.
+    alone (an edit returning False has nothing to change). Returns whether
+    it was written; errors are logged, not raised.
 
     Holds an exclusive lock on the file meanwhile: a download finishing
     (jobs.tasks.download_track catches up on genres and on an artist renamed
@@ -92,7 +98,8 @@ def _edit(file_path: Union[str, Path], what: str, edit: Callable[[AudioFile], No
             fcntl.flock(lock, fcntl.LOCK_EX)
             try:
                 audio = _open(path)
-                edit(audio)
+                if edit(audio) is False:
+                    return False
                 audio.save()
             finally:
                 fcntl.flock(lock, fcntl.LOCK_UN)
@@ -106,13 +113,14 @@ def embed_tags(
     path: Path,
     title: str,
     album: str,
-    artist: str,
+    artists: List[str],
+    album_artist: str,
     cover_path: Optional[Path] = None,
     track_number: Optional[int] = None,
     year: Optional[str] = None,
     genres: Optional[List[str]] = None,
 ) -> None:
-    """Write a downloaded track's tags (artist doubles as album artist). Errors are logged, not raised."""
+    """Write a downloaded track's tags (one value per artist). Errors are logged, not raised."""
     try:
         cover = cover_path.read_bytes() if cover_path else None
     except OSError:
@@ -123,8 +131,8 @@ def embed_tags(
     def edit(audio: AudioFile) -> None:
         _set_text(audio, "title", [title])
         _set_text(audio, "album", [album])
-        _set_text(audio, "artist", [artist])
-        _set_text(audio, "album_artist", [artist])
+        _set_text(audio, "artist", artists)
+        _set_text(audio, "album_artist", [album_artist])
         if track_number:
             _set_track_number(audio, track_number)
         if year:
@@ -148,6 +156,8 @@ def set_tags(
     track_number: Optional[int] = None,
     album: Optional[str] = None,
     year: Optional[str] = None,
+    artists: Optional[List[str]] = None,
+    album_artist: Optional[str] = None,
 ) -> bool:
     """
     Replace the given tags of a library file (as embed_tags writes them),
@@ -162,6 +172,10 @@ def set_tags(
             _set_track_number(audio, track_number)
         if year:
             _set_text(audio, "year", [str(year)])
+        if artists:
+            _set_text(audio, "artist", artists)
+        if album_artist:
+            _set_text(audio, "album_artist", [album_artist])
 
     return _edit(file_path, "tags", edit)
 
@@ -177,10 +191,17 @@ def set_cover(file_path: str, cover_path: Path) -> bool:
     return _edit(file_path, "the cover", lambda audio: _set_cover(audio, cover, is_png))
 
 
-def set_artist(file_path: str, artist: str) -> bool:
-    """Replace a library file's artist and album artist tags (one name, as embed_tags writes them). Returns whether it was written."""
-    def edit(audio: AudioFile) -> None:
-        _set_text(audio, "artist", [artist])
-        _set_text(audio, "album_artist", [artist])
+def set_artists(file_path: str, artists: List[str], album_artist: str) -> bool:
+    """
+    Replace a library file's artist and album artist tags (as embed_tags
+    writes them), unless it has them already: going over the whole library
+    only writes the files that change. Returns whether it was written.
+    """
+    def edit(audio: AudioFile) -> Optional[bool]:
+        if _get_text(audio, "artist") == artists and _get_text(audio, "album_artist") == [album_artist]:
+            return False
+        _set_text(audio, "artist", artists)
+        _set_text(audio, "album_artist", [album_artist])
+        return None
 
-    return _edit(file_path, "the artist", edit)
+    return _edit(file_path, "the artists", edit)

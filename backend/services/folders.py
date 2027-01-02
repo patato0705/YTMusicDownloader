@@ -13,6 +13,9 @@ a number, "Name (2)", so two namesakes never share a folder: deleting one
 would delete the other's files with it. Media servers read the names from
 the tags and .nfo files, so the number only shows on disk. Names are compared
 ignoring case, as on a Windows or macOS share.
+
+An album without an artist in the library goes in a shared folder: "Various
+Artists" for a compilation YouTube Music credits to that, "Unknown" otherwise.
 """
 from __future__ import annotations
 import logging
@@ -26,12 +29,19 @@ from sqlalchemy.orm.attributes import set_committed_value
 from .. import config
 from ..downloader.core import fit_name, safe_name
 from ..models import Album, Artist, Track
+from ..ytm_service.normalizers import VARIOUS_ARTISTS
+from . import credits as credits_svc
+from . import playlists as playlists_svc
 from .playlists import M3U_DIR_NAME
 
 logger = logging.getLogger("services.folders")
 
-# The folder of albums without an artist
+# The folders of albums without an artist
 NO_ARTIST = safe_name(None)
+VARIOUS = safe_name(VARIOUS_ARTISTS)
+
+# Folders in MUSIC_DIR that are no artist's
+_SHARED = {M3U_DIR_NAME, NO_ARTIST, VARIOUS}
 
 
 def _is_plain_name(folder: str) -> bool:
@@ -58,7 +68,7 @@ def _taken(session: Session, row: Union[Artist, Album]) -> Set[str]:
     """The folder names `row` can't have: those of its siblings, and for an artist the fixed ones."""
     if isinstance(row, Artist):
         siblings = select(Artist.folder).where(Artist.folder.is_not(None), Artist.id != row.id)
-        reserved = {M3U_DIR_NAME, NO_ARTIST}
+        reserved = _SHARED
     else:
         same_artist = Album.artist_id == row.artist_id if row.artist_id else Album.artist_id.is_(None)
         siblings = select(Album.folder).where(Album.folder.is_not(None), Album.id != row.id, same_artist)
@@ -89,19 +99,38 @@ def _claim(session: Session, row: Union[Artist, Album], name: Optional[str]) -> 
     return row.folder
 
 
-def artist_dir(session: Session, artist: Optional[Artist]) -> Path:
+def artist_dir(session: Session, artist: Artist) -> Path:
     """
     The artist's folder, named now if nothing of it was written yet. Naming
     it takes SQLite's write lock: the caller commits soon after. Does not commit.
     """
-    if artist is None:
-        return config.MUSIC_DIR / NO_ARTIST
     return config.MUSIC_DIR / _claim(session, artist, artist.name)
+
+
+def _shared_dir(album: Album) -> Path:
+    """
+    The folder holding an album without an artist. A compilation filed
+    before "Various Artists" had its own stays in "Unknown" until it's moved
+    (file_compilation). The names of artist-less albums are unique across
+    both (_taken), so a folder of that name there is this album's.
+    """
+    unknown = config.MUSIC_DIR / NO_ARTIST
+    if not credits_svc.is_various(album) or (album.folder and (unknown / album.folder).is_dir()):
+        return unknown
+    return config.MUSIC_DIR / VARIOUS
+
+
+def is_shared(folder: Path) -> bool:
+    """Whether a folder of MUSIC_DIR holds more than one artist's files (an artist named like one got it before it was reserved)."""
+    return folder.name.casefold() in {name.casefold() for name in _SHARED}
 
 
 def album_dir(session: Session, album: Album) -> Path:
     """The album's folder, inside its artist's. Named like artist_dir. Does not commit."""
-    return artist_dir(session, album.artist) / _claim(session, album, album.title)
+    if album.artist is not None:
+        return artist_dir(session, album.artist) / _claim(session, album, album.title)
+    folder = _claim(session, album, album.title)
+    return _shared_dir(album) / folder
 
 
 def restore_folder(session: Session, row: Union[Artist, Album], folder: str) -> None:
@@ -122,7 +151,30 @@ def move_album(session: Session, album: Album, artist: Artist) -> bool:
     the move failed (logged); nothing changed then. Commits: a folder moved
     and its new paths saved are one step.
     """
-    destination = artist_dir(session, artist)
+    return _move_album(session, album, artist_dir(session, artist), artist)
+
+
+def file_compilation(session: Session, album: Album) -> bool:
+    """
+    Move a "Various Artists" album still filed under "Unknown" to its own
+    folder, as move_album does. False when it can't be now. Commits.
+    """
+    source = existing_album_dir(album)
+    if not credits_svc.is_various(album) or source is None or source.parent.name != NO_ARTIST:
+        return True
+    if not _move_album(session, album, config.MUSIC_DIR / VARIOUS, None):
+        return False
+    logger.info("Album %s moved from %s to %s", album.id, source.parent.name, VARIOUS)
+    try:
+        source.parent.rmdir()
+    except OSError:
+        pass  # other albums in it
+    playlists_svc.refresh_all(session)  # their M3U files list the old paths
+    return True
+
+
+def _move_album(session: Session, album: Album, destination: Path, artist: Optional[Artist]) -> bool:
+    """move_album, into the folder `destination`; no artist: it still has none."""
     # The write lock, held from the check to the commit: a download starting
     # meanwhile waits to mark its track (_claim has it only for a new name)
     session.execute(update(Album).where(Album.id == album.id).values(folder=Album.folder))
@@ -138,7 +190,10 @@ def move_album(session: Session, album: Album, artist: Artist) -> bool:
     folder = album.folder
     if source is not None and source.parent != destination:
         taken = set(session.scalars(
-            select(Album.folder).where(Album.artist_id == artist.id, Album.folder.is_not(None))
+            select(Album.folder).where(
+                Album.artist_id == artist.id if artist else Album.artist_id.is_(None),
+                Album.folder.is_not(None), Album.id != album.id,
+            )
         ))
         if destination.is_dir():
             taken |= {p.name for p in destination.iterdir()}
@@ -164,7 +219,7 @@ def move_album(session: Session, album: Album, artist: Artist) -> bool:
         )
     session.execute(
         update(Album).where(Album.id == album.id)
-        .values(artist_id=artist.id, folder=folder, image_local=moved(album.image_local))
+        .values(artist_id=artist.id if artist else None, folder=folder, image_local=moved(album.image_local))
     )
     session.commit()
     session.expire_all()
@@ -185,6 +240,6 @@ def existing_album_dir(album: Album) -> Optional[Path]:
     if not album.folder or not _is_plain_name(album.folder):
         return None
     if album.artist is None:
-        return config.MUSIC_DIR / NO_ARTIST / album.folder
+        return _shared_dir(album) / album.folder
     artist_folder = existing_artist_dir(album.artist)
     return artist_folder / album.folder if artist_folder else None
