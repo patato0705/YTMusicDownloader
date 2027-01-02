@@ -7,7 +7,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { search } from '../api/search';
 import type { SearchResults, SearchSong } from '../api/search';
 import { getImageUrl } from '../api/media';
-import { CardLink, MEDIA_GRID, MediaCard, SubtitleLink } from '../components/MediaCard';
+import { ArtistLinks } from '../components/ArtistLinks';
+import { CardLink, MEDIA_GRID, MediaCard, SUBTITLE_CONTROL } from '../components/MediaCard';
 import { Artwork } from '../components/ui/Artwork';
 import { RecommendedArtists } from '../components/RecommendedArtists';
 import { QuickFollowButton } from '../components/QuickFollowButton';
@@ -17,7 +18,7 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { FilterTabs } from '../components/ui/FilterTabs';
 import type { FilterTab } from '../components/ui/FilterTabs';
 import { EmptyState, ErrorBanner } from '../components/ui/PageStatus';
-import { apiErrorMessage, createMemoryCache, artistPath, albumPath } from '../utils';
+import { apiErrorMessage, createMemoryCache, artistNames, artistPath, albumPath } from '../utils';
 import { useDebounce } from '../hooks/useDebounce';
 import { Icon } from '../components/ui/icons';
 
@@ -31,8 +32,7 @@ const resultsCache = createMemoryCache<SearchResults>(20);
 
 /** One song result: a row, since a song is a line in a list, not a cover. Opens its album */
 function SongRow({ song }: { song: SearchSong }): JSX.Element {
-  const artist = song.artists[0]?.name;
-  const artistId = song.artists[0]?.id;
+  const names = artistNames(song.artists);
   return (
     <div className="group relative flex items-center gap-3 px-3 md:px-4 py-2.5 transition-colors hover:bg-slate-100/70 dark:hover:bg-white/5">
       {song.album.id && <CardLink to={albumPath(song.album.id)} label={song.title} className="w-full focus-visible:ring-inset" />}
@@ -44,9 +44,9 @@ function SongRow({ song }: { song: SearchSong }): JSX.Element {
         />
         <div className="min-w-0 flex-1">
           <p className="font-semibold text-sm text-foreground truncate group-hover:text-accent-600 dark:group-hover:text-accent-400 transition-colors">{song.title}</p>
-          <p className="text-xs text-muted-foreground truncate">
-            {artist && (artistId ? <SubtitleLink to={artistPath(artistId)}>{artist}</SubtitleLink> : artist)}
-            {artist && song.album.name && ' · '}
+          <p className="text-xs text-muted-foreground truncate" title={names}>
+            <ArtistLinks artists={song.artists} linkClassName={SUBTITLE_CONTROL} />
+            {names && song.album.name && ' · '}
             {song.album.name}
           </p>
         </div>
@@ -273,12 +273,11 @@ export default function Browse(): JSX.Element {
                       key={album.id}
                       id={album.id}
                       title={album.title}
-                      subtitle={album.artist}
+                      artists={album.artists}
                       thumbnail={getImageUrl(album.thumbnail)}
                       type="album"
                       albumType={album.type}
                       year={album.year ?? undefined}
-                      subtitleTo={album.artist_id ? artistPath(album.artist_id) : undefined}
                       to={albumPath(album.id)}
                     />
                   ))}

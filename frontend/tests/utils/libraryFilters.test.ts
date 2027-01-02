@@ -55,6 +55,7 @@ function album(id: string, artistId: string | null, overrides: Partial<LibraryAl
     title: id,
     removed_at: null,
     artist: artistId ? { id: artistId, name: artistId } : null,
+    artists: artistId ? [{ id: artistId, name: artistId }] : [],
     year: '2020',
     type: 'Album',
     mode: 'download',

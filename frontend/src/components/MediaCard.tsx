@@ -3,7 +3,9 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '../contexts/I18nContext';
 import { Artwork } from './ui/Artwork';
-import type { MediaStatus } from '../types';
+import { ArtistLinks } from './ArtistLinks';
+import { artistNames } from '../utils';
+import type { ArtistRef, MediaStatus } from '../types';
 import { ICON_PATHS } from './ui/icons';
 
 export type MediaKind = 'artist' | 'album' | 'track';
@@ -19,8 +21,8 @@ interface MediaCardProps {
   subtitleTitle?: string;
   /** Let the subtitle wrap to a second line instead of cutting it short */
   subtitleWrap?: boolean;
-  /** Makes the subtitle a link of its own (e.g. an album's artist) */
-  subtitleTo?: string;
+  /** Everyone an album is credited to, each a link of its own, in place of a subtitle */
+  artists?: ArtistRef[];
   /** Makes the subtitle a button of its own (e.g. opening the full list it sums up) */
   onSubtitleClick?: () => void;
   thumbnail?: string;
@@ -123,16 +125,10 @@ export const CardLink: React.FC<{ to?: string; onClick?: () => void; label: stri
   );
 };
 
-const SUBTITLE_CONTROL = 'relative z-10 pointer-events-auto cursor-pointer rounded-xs outline-hidden hover:text-accent-600 dark:hover:text-accent-400 hover:underline focus-visible:underline focus-visible:text-accent-600 dark:focus-visible:text-accent-400 transition-colors';
+/** A control inside a card / row (e.g. an artist under an album), above its CardLink */
+export const SUBTITLE_CONTROL = 'relative z-10 pointer-events-auto cursor-pointer rounded-xs outline-hidden hover:text-accent-600 dark:hover:text-accent-400 hover:underline focus-visible:underline focus-visible:text-accent-600 dark:focus-visible:text-accent-400 transition-colors';
 
-/** A link inside a card / row (e.g. the artist under an album), above its CardLink */
-export const SubtitleLink: React.FC<{ to: string; children: React.ReactNode }> = ({ to, children }) => (
-  <Link to={to} className={SUBTITLE_CONTROL}>
-    {children}
-  </Link>
-);
-
-/** The same as a button, for a subtitle opening something on the page */
+/** A subtitle opening something on the page */
 const SubtitleButton: React.FC<{ onClick: () => void; children: React.ReactNode }> = ({ onClick, children }) => (
   <button type="button" onClick={onClick} className={`${SUBTITLE_CONTROL} [text-align:inherit]`}>
     {children}
@@ -153,10 +149,10 @@ export function albumTypeKey(albumType?: string): string {
 
 export const MediaCard: React.FC<MediaCardProps> = ({
   title,
-  subtitle,
+  subtitle: givenSubtitle,
   subtitleTitle,
   subtitleWrap = false,
-  subtitleTo,
+  artists,
   onSubtitleClick,
   thumbnail,
   type = 'album',
@@ -173,6 +169,10 @@ export const MediaCard: React.FC<MediaCardProps> = ({
 }) => {
   const { t } = useI18n();
   const isArtist = type === 'artist';
+  const names = artists && artistNames(artists);
+  const subtitle = names || givenSubtitle;
+  // Several artists get a second line, or the year and type after them would be cut off
+  const wraps = subtitleWrap || (artists?.length ?? 0) > 1;
   // A row can lack a name (an artist followed by an id YouTube Music doesn't
   // know): never an empty heading or a link with no text
   const shownTitle = title.trim() || t(type === 'artist' ? 'common.unknownArtist' : 'common.untitled');
@@ -235,7 +235,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
           </div>
 
           {hasMeta && (
-            <p className={`text-xs text-muted-foreground ${subtitleWrap ? 'line-clamp-2' : 'truncate'}`} title={subtitleTitle}>
+            <p className={`text-xs text-muted-foreground ${wraps ? 'line-clamp-2' : 'truncate'}`} title={subtitleTitle ?? names}>
               {artistStatus && (
                 <>
                   <span className={`inline-block w-2 h-2 mr-1 rounded-full align-middle ${STATUS_BADGES[artistStatus].className}`} aria-hidden="true" />
@@ -243,8 +243,8 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                   {subtitle && ' · '}
                 </>
               )}
-              {subtitle && (subtitleTo
-                ? <SubtitleLink to={subtitleTo}>{subtitle}</SubtitleLink>
+              {subtitle && (names && artists
+                ? <ArtistLinks artists={artists} linkClassName={SUBTITLE_CONTROL} />
                 : onSubtitleClick
                   ? <SubtitleButton onClick={onSubtitleClick}>{subtitle}</SubtitleButton>
                   : subtitle)}

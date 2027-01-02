@@ -1,9 +1,11 @@
 // src/components/MediaList.tsx
 import React from 'react';
 import { useI18n } from '../contexts/I18nContext';
-import { CardLink, StatusPip, SubtitleLink, albumTypeKey, statusLabelKey } from './MediaCard';
+import { ArtistLinks } from './ArtistLinks';
+import { CardLink, StatusPip, SUBTITLE_CONTROL, albumTypeKey, statusLabelKey } from './MediaCard';
 import { Artwork } from './ui/Artwork';
-import type { MediaStatus } from '../types';
+import { artistNames } from '../utils';
+import type { ArtistRef, MediaStatus } from '../types';
 
 export type MediaListKind = 'artist' | 'album';
 
@@ -70,10 +72,8 @@ export const MediaList: React.FC<MediaListProps> = ({ kind, children, showStatus
 interface MediaRowProps {
   id: string;
   title: string;
-  /** Artist name, albums only */
-  subtitle?: string;
-  /** Makes the artist name a link of its own */
-  subtitleTo?: string;
+  /** Everyone it's credited to, albums only */
+  artists?: ArtistRef[];
   thumbnail?: string;
   type: MediaListKind;
   albumType?: string;
@@ -107,8 +107,7 @@ function formatDate(iso: string | null | undefined, locale: string): string {
 
 export const MediaRow: React.FC<MediaRowProps> = ({
   title,
-  subtitle,
-  subtitleTo,
+  artists = [],
   thumbnail,
   type,
   albumType,
@@ -143,9 +142,8 @@ export const MediaRow: React.FC<MediaRowProps> = ({
 
   // Everything that has no column at the current width gets folded into the
   // line under the title, in the columns' order, so no info is lost on small screens.
-  const subtitleNode = subtitle && subtitleTo
-    ? <SubtitleLink to={subtitleTo}>{subtitle}</SubtitleLink>
-    : subtitle;
+  const names = artistNames(artists);
+  const artistLinks = names && <ArtistLinks artists={artists} linkClassName={SUBTITLE_CONTROL} />;
   const compactMeta = isArtist
     ? t('library.meta.albumCount', { count: albumsCount ?? 0 })
     : [typeLabel, year].filter(Boolean).join(' · ');
@@ -177,11 +175,11 @@ export const MediaRow: React.FC<MediaRowProps> = ({
             {tag && <div className="shrink-0">{tag}</div>}
           </div>
           <p className="text-xs text-muted-foreground truncate lg:hidden">
-            {!isArtist && subtitleNode}
-            {!isArtist && subtitle && compactMeta && ' · '}
+            {!isArtist && artistLinks}
+            {!isArtist && names && compactMeta && ' · '}
             {compactMeta}
             <span className="sm:hidden">
-              {(compactMeta || (!isArtist && subtitle)) && ' · '}
+              {(compactMeta || (!isArtist && names)) && ' · '}
               {tracksLabel}
             </span>
           </p>
@@ -197,7 +195,7 @@ export const MediaRow: React.FC<MediaRowProps> = ({
           <div className={`${COLUMNS.albums} text-sm tabular-nums text-muted-foreground`}>{albumsCount ?? 0}</div>
         ) : (
           <>
-            <div className={`${COLUMNS.artist} text-sm text-muted-foreground truncate`}>{subtitleNode || NONE}</div>
+            <div className={`${COLUMNS.artist} text-sm text-muted-foreground truncate`} title={names}>{artistLinks || NONE}</div>
             <div className={COLUMNS.type}>
               <span className="inline-block rounded-full bg-slate-200/70 dark:bg-white/10 px-2 py-0.5 text-xs font-medium text-muted-foreground">
                 {typeLabel}

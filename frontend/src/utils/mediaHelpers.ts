@@ -77,6 +77,11 @@ export function categorizeAlbums<T extends { type: string }>(releases: T[]): { a
   };
 }
 
+/** Every artist's name, comma-separated; '' when YouTube Music gave none */
+export function artistNames(artists: ArtistRef[]): string {
+  return artists.map((artist) => artist.name).filter(Boolean).join(', ');
+}
+
 /** Name of a track's main artist; '' when YouTube Music gave none */
 export function primaryArtistName(track: { artists: ArtistRef[] }): string {
   return track.artists[0]?.name ?? '';

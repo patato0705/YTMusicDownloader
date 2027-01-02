@@ -11,6 +11,7 @@ import type { Exclusions, LibraryAlbum, LibraryArtist, LibraryStats, LibraryTrac
 import { exportLibrary, downloadJson, exportFilename } from '../api/export';
 import { listPlaylists } from '../api/playlists';
 import type { SavedPlaylist } from '../api/playlists';
+import type { ArtistRef } from '../types';
 import { getImageUrl } from '../api/media';
 import { PlaylistsPanel } from '../components/playlists/PlaylistsPanel';
 import { LibraryStatCards } from '../components/LibraryStatCards';
@@ -142,6 +143,10 @@ function loadViewMode(): ViewMode {
     return 'grid';
   }
 }
+
+/** Whether anyone the album is credited to has the (lower-case) query in their name */
+const albumMatchesArtist = (album: { artists: ArtistRef[] }, query: string): boolean =>
+  album.artists.some((artist) => artist.name?.toLowerCase().includes(query));
 
 export default function Library(): JSX.Element {
   const [cached] = useState(() => libraryCache.get(LIBRARY_CACHE_KEY));
@@ -377,7 +382,7 @@ export default function Library(): JSX.Element {
   const searchedAlbums = useMemo(
     () => activeTab === 'artists' || activeTab === 'playlists' ? [] : albums.filter(album =>
       album.title.toLowerCase().includes(query) ||
-      album.artist?.name.toLowerCase().includes(query) ||
+      albumMatchesArtist(album, query) ||
       albumTrackMatches.has(album.id)
     ),
     [albums, activeTab, query, albumTrackMatches]
@@ -410,7 +415,7 @@ export default function Library(): JSX.Element {
   );
   const excludedAlbums = useMemo(
     () => !excludedView || activeTab === 'artists' || activeTab === 'playlists' ? [] : exclusions.albums.filter(
-      (album) => album.title.toLowerCase().includes(query) || !!album.artist?.name?.toLowerCase().includes(query)
+      (album) => album.title.toLowerCase().includes(query) || albumMatchesArtist(album, query)
     ),
     [excludedView, exclusions, activeTab, query]
   );
@@ -480,10 +485,6 @@ export default function Library(): JSX.Element {
       ? t('library.trackMatch.one', { title: matches[0].title })
       : t('library.trackMatch.many', { title: matches[0].title, count: matches.length - 1 });
   };
-
-  // An album's artist name links to the artist, when we know who it is
-  const albumArtistPath = (album: LibraryAlbum): string | undefined =>
-    album.artist?.id ? artistPath(album.artist.id) : undefined;
 
   const artistMatchHint = (artistId: string): string | undefined => {
     const matches = artistTrackMatches.get(artistId);
@@ -713,8 +714,7 @@ export default function Library(): JSX.Element {
                           key={album.id}
                           id={album.id}
                           title={album.title}
-                          subtitle={album.artist?.name ?? undefined}
-                          subtitleTo={album.artist?.id ? artistPath(album.artist.id) : undefined}
+                          artists={album.artists}
                           thumbnail={getImageUrl(album.thumbnail)}
                           type="album"
                           albumType={album.type}
@@ -732,8 +732,7 @@ export default function Library(): JSX.Element {
                           key={album.id}
                           id={album.id}
                           title={album.title}
-                          subtitle={album.artist?.name ?? undefined}
-                          subtitleTo={album.artist?.id ? artistPath(album.artist.id) : undefined}
+                          artists={album.artists}
                           thumbnail={getImageUrl(album.thumbnail)}
                           type="album"
                           albumType={album.type}
@@ -840,8 +839,7 @@ export default function Library(): JSX.Element {
                       key={album.id}
                       id={album.id}
                       title={album.title}
-                      subtitle={album.artist?.name}
-                      subtitleTo={albumArtistPath(album)}
+                      artists={album.artists}
                       thumbnail={getImageUrl(album.thumbnail)}
                       type="album"
                       albumType={album.type}
@@ -860,8 +858,7 @@ export default function Library(): JSX.Element {
                       key={album.id}
                       id={album.id}
                       title={album.title}
-                      subtitle={album.artist?.name}
-                      subtitleTo={albumArtistPath(album)}
+                      artists={album.artists}
                       thumbnail={getImageUrl(album.thumbnail)}
                       type="album"
                       albumType={album.type}
