@@ -119,6 +119,7 @@
     "admin": "Painel de administração",
     "main": "Navegação principal",
     "activeJobs": "{count} ativas",
+    "activeJobs_one": "{count} ativa",
     "rateLimited": "Limitado pelo YouTube: downloads pausados até {time}",
     "jobTypes": {
       "download_track": "faixas",
@@ -148,7 +149,7 @@
     "changeLanguage": "Mudar idioma"
   },
   "home": {
-    "welcomeBack": "Bem-vindo de volta, {name}",
+    "welcomeBack": "Olá de novo, {name}",
     "inProgress": "Em andamento",
     "recentlyAdded": "Adicionados recentemente",
     "quickActions": "Ações rápidas",
@@ -222,8 +223,8 @@
     "namesakes": "Artistas com este nome",
     "noNamesakes": "Nenhum artista com este nome no YouTube Music.",
     "notAnArtist": "Este é um canal do YouTube, não um artista: não há nada para seguir.",
-    "chartFollow": "Seguido por causa das paradas de {charts}. Depois de um tempo fora delas, as paradas deixam de seguir este artista (definido em Painel de administração > Paradas); curtir o artista o mantém.",
-    "chartFollow_one": "Seguido por causa da parada de {charts}. Depois de um tempo fora dela, a parada deixa de seguir este artista (definido em Painel de administração > Paradas); curtir o artista o mantém."
+    "chartFollow": "Seguido por causa das paradas de {charts}. Quando este artista passa um tempo fora delas, elas deixam de segui-lo (definido em Painel de administração > Paradas); curtir o artista o mantém.",
+    "chartFollow_one": "Seguido por causa da parada de {charts}. Quando este artista passa um tempo fora dela, ela deixa de segui-lo (definido em Painel de administração > Paradas); curtir o artista o mantém."
   },
   "album": {
     "album": "Álbum",
@@ -378,7 +379,7 @@
         "source": "Trazido por",
         "follow": "Seguimento do artista",
         "liked": "Curtidas",
-        "excluded": "Mantidos fora"
+        "excluded": "Barrados"
       },
       "options": {
         "downloads": {
@@ -408,7 +409,7 @@
         "source": {
           "artist": "Um artista seguido",
           "playlist": "Uma playlist",
-          "own": "Seguido sozinho"
+          "own": "Seguido separadamente"
         },
         "follow": {
           "full": "Seguimento completo",
@@ -419,11 +420,12 @@
           "liked": "Artistas curtidos"
         },
         "excluded": {
-          "excluded": "Excluídos ou deixados de seguir"
+          "excluded": "Excluídos ou não mais seguidos"
         }
       },
       "hints": {
         "missingTracks": "Faltam {count} de {total} faixas",
+        "missingTracks_one": "Falta {count} de {total} faixas",
         "failedTracks": "{count} faixas com falha",
         "failedTracks_one": "{count} faixa com falha",
         "missingLyrics": "{count} faixas sem letra",
@@ -469,14 +471,14 @@
     },
     "excluded": {
       "artistDeleted": "Excluído em {date}",
-      "artistUnfollowed": "Deixado de seguir em {date}",
+      "artistUnfollowed": "Deixou de ser seguido em {date}",
       "albumDeleted": "Excluído em {date}",
       "restore": "Restaurar {name}",
       "restoreTitle": "Restaurar: paradas, playlists e sincronizações podem trazê-lo de volta. Nada é baixado na hora.",
       "restored": "{name} restaurado: paradas, playlists e sincronizações podem trazê-lo de volta",
       "note": "Nada automático os traz de volta: nem paradas, nem playlists, nem sincronizações de artistas, nem backups. Seguir ou baixar um manualmente o restaura, assim como o botão de restaurar.",
       "empty": "Nada está barrado da biblioteca",
-      "emptyDescription": "Artistas e álbuns excluídos, e artistas deixados de seguir, aparecem aqui.",
+      "emptyDescription": "Artistas e álbuns excluídos, e artistas não mais seguidos, aparecem aqui.",
       "artists": "Artistas barrados",
       "albums": "Álbuns barrados"
     }
@@ -742,7 +744,7 @@
       "neverSynced": "Nunca",
       "noSubscriptions": "Nenhuma parada seguida ainda",
       "followed": "Parada seguida",
-      "unfollowed": "Parada deixada de seguir",
+      "unfollowed": "A parada não é mais seguida",
       "updated": "Parada atualizada",
       "enabledToast": "Sincronização da parada ativada",
       "disabledToast": "Sincronização da parada desativada",
@@ -832,7 +834,7 @@
         "settingsApplied": "Configurações a aplicar",
         "settingsIgnored": "Configurações ignoradas (desconhecidas)",
         "albumsToImport": "Álbuns a buscar de novo (faixas ou capa faltando)",
-        "exclusionsAdded": "Barramentos adicionados",
+        "exclusionsAdded": "Itens barrados adicionados",
         "artistsExcluded": "Artistas deixados de fora (barrados)",
         "albumsExcluded": "Álbuns deixados de fora (barrados)"
       },
@@ -926,6 +928,7 @@
       "once": "Uma vez",
       "available": "{available} de {songs} faixas na biblioteca",
       "skipped": "{count} ignoradas",
+      "skipped_one": "{count} ignorada",
       "lastScan": "Última verificação: {when}",
       "scanning": "Verificando…",
       "lastError": "A última verificação falhou: {error}",
@@ -934,7 +937,7 @@
     },
     "excludedSkipped": "{count} artistas ou álbuns barrados foram deixados de fora.",
     "excludedSkipped_one": "{count} artista ou álbum barrado foi deixado de fora.",
-    "excludedNote": "Barrado: excluído ou deixado de seguir na biblioteca. Os botões acima o deixam de fora; o botão do próprio item o traz de volta."
+    "excludedNote": "Barrado: excluído da biblioteca ou não mais seguido. Os botões acima o deixam de fora; o botão do próprio item o traz de volta."
   },
   "onboarding": {
     "label": "Tour rápido",
@@ -1017,7 +1020,7 @@
   "exclusion": {
     "badge": "Barrado",
     "artistDeleted": "Excluído da biblioteca: nenhuma parada ou playlist traz este artista de volta. Segui-lo traz.",
-    "artistUnfollowed": "Deixado de seguir: nenhuma parada ou playlist volta a seguir este artista. Segui-lo funciona.",
+    "artistUnfollowed": "Não é mais seguido: nenhuma parada ou playlist volta a seguir este artista. Segui-lo manualmente funciona.",
     "album": "Excluído da biblioteca: nenhuma sincronização, parada ou playlist o baixa de novo. Baixá-lo manualmente funciona."
   }
 }
