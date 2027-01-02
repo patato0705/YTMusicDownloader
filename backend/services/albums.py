@@ -20,7 +20,7 @@ from ..text_utils import fold
 from ..time_utils import now_utc
 from ..ytm_service import adapter as ytm_adapter
 from ..ytm_service import normalizers as N
-from . import artist_ids, folders
+from . import artist_ids, credits as credits_svc, folders
 
 logger = logging.getLogger("services.albums")
 
@@ -79,13 +79,17 @@ def get_album_from_db(session: Session, album_id: str) -> Optional[Dict[str, Any
         "id": album.id,
         "title": album.title,
         "artist": {"id": album.artist.id, "name": album.artist.name} if album.artist else None,
+        "artists": credits_svc.album_artists(session, [album])[album.id],
         "year": album.year,
         "type": album.type or "Album",
         "thumbnail": album.image_local,
         "genres": album.genres or [],
         "mode": album.mode,
         "removed_at": album.removed_at.isoformat() if album.removed_at else None,
-        "tracks": [t.to_dict() for t in tracks],
+        "tracks": [
+            {**t.to_dict(), "artists": artists}
+            for t, artists in zip(tracks, credits_svc.shown(session, [t.artists for t in tracks]))
+        ],
     }
 
 
@@ -203,8 +207,8 @@ def fetch_and_upsert_album(
 
     Returns {album_id, inserted_tracks, updated_tracks, removed_tracks,
     replaced_ids, retag, cover_changed}: retag lists (file path,
-    {tag: value}) for the files on disk whose title, number, album title or
-    year changed, for embed.set_tags once this is committed; cover_changed
+    {tag: value}) for the files on disk whose title, number, artists, album
+    title or year changed, for embed.set_tags once this is committed; cover_changed
     calls for embed_album_cover then.
     """
     from .artists import upsert_artist
@@ -238,6 +242,8 @@ def fetch_and_upsert_album(
     # written to the files after the commit (fetch_and_upsert_album's "retag")
     known = session.get(Album, album_id)
     tagged_album = (known.title, known.year) if known else None
+    on_disk = session.query(Track).filter(Track.album_id == album_id, Track.status == "done").all() if known else []
+    tagged_artists = credits_svc.file_artists(session, known, on_disk)
     album = upsert_album(
         session,
         album_id=album_id,
@@ -247,6 +253,9 @@ def fetch_and_upsert_album(
         album_type=album_data["type"],
         playlist_id=album_data["playlistId"],
     )
+    credited = [{"id": a.get("id"), "name": a.get("name")} for a in album_data["artists"] if a.get("name")]
+    if credited:
+        album.artists = credited
     album.last_synced_at = now_utc()
     album.last_error = None
     if album.removed_at is not None:
@@ -349,6 +358,11 @@ def fetch_and_upsert_album(
         album_tags = {"album": album.title, "year": album.year}
         for track_id in stored:
             tag_changes[track_id] = {**album_tags, **tag_changes.get(track_id, {})}
+    # Who each is by, as its tags list them
+    session.flush()
+    for track_id, wanted in credits_svc.file_artists(session, album, on_disk).items():
+        if wanted != tagged_artists[track_id]:
+            tag_changes[track_id] = {**tag_changes.get(track_id, {}), **credits_svc.tags(wanted)}
     retag = [
         (t.file_path, tag_changes[t.id])
         for t in stored.values()
@@ -422,7 +436,7 @@ def complete_import(session: Session, album_id: str, *, origin: Origin) -> int:
     from . import tracks as tracks_svc
 
     album = session.get(Album, album_id)
-    nfo_mod.write_album_nfo(album, album.artist, folders.album_dir(session, album))
+    nfo_mod.write_album_nfo(album, credits_svc.album_artist_name(session, album), folders.album_dir(session, album))
     queued = 0
     if album.mode == "download":
         queued = tracks_svc.queue_album_downloads(session, album_id, origin=origin)

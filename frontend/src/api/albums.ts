@@ -9,7 +9,10 @@ import type { AlbumMode, ArtistRef, Track } from '../types';
 export interface AlbumDetails {
   id: string;
   title: string;
+  /** The one it's filed under in the library */
   artist: ArtistRef | null;
+  /** Everyone it's credited to */
+  artists: ArtistRef[];
   year: string | null;
   type: string;
   /** Cover on disk, or YouTube Music's for an album not in the library */

@@ -53,11 +53,13 @@ def write_artist_nfo(artist, folder: Path) -> Optional[Path]:
         return None
 
 
-def write_album_nfo(album, artist, folder: Path) -> Optional[Path]:
-    """Write the album's album.nfo into its folder. Returns the path or None on failure."""
+def write_album_nfo(album, artist_name: Optional[str], folder: Path) -> Optional[Path]:
+    """
+    Write the album's album.nfo into its folder, by its album artist
+    (credits.album_artist_name). Returns the path or None on failure.
+    """
     try:
         title = album.title
-        artist_name = artist.name if artist else None
         if not title or not artist_name:
             return None
 

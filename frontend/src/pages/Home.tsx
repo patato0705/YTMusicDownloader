@@ -122,7 +122,7 @@ export default function Home(): JSX.Element {
                 key={album.id}
                 id={album.id}
                 title={album.title}
-                subtitle={album.artist?.name}
+                artists={album.artists}
                 thumbnail={getImageUrl(album.thumbnail)}
                 type="album"
                 albumType={album.type}
@@ -152,7 +152,7 @@ export default function Home(): JSX.Element {
                 className={RECENT_HIDDEN[index] ?? ''}
                 id={album.id}
                 title={album.title}
-                subtitle={album.artist?.name}
+                artists={album.artists}
                 thumbnail={getImageUrl(album.thumbnail)}
                 type="album"
                 albumType={album.type}

@@ -126,7 +126,8 @@
       "sync_artist": "艺人同步",
       "sync_chart": "排行榜同步",
       "import_album": "专辑导入",
-      "find_video_songs": "MV 歌曲查找"
+      "find_video_songs": "MV 歌曲查找",
+      "tag_artists": "艺人标签"
     }
   },
   "settings": {

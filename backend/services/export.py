@@ -38,6 +38,7 @@ from ..time_utils import now_utc
 # Everything a restore queues is BULK (see jobs/priorities.py): a whole
 # library's worth of work, which shouldn't hold up what users ask for while
 # it runs. Users and settings are written directly, never queued.
+from ..jobs.jobqueue import enqueue_job, pending_jobs
 from ..jobs.priorities import Origin
 from . import exclusions as exclusions_svc
 from . import subscriptions as subs_svc
@@ -231,6 +232,7 @@ def build_catalog_section(session: Session) -> Dict[str, Any]:
                 "folder": al.folder,
                 "type": al.type,
                 "artist_id": al.artist_id,
+                "artists": al.artists,
                 "playlist_id": al.playlist_id,
                 "year": al.year,
                 "image_local": relativize_path(al.image_local),
@@ -480,6 +482,8 @@ def _import_catalog(session: Session, doc: ExportDocument, user_id: Optional[int
             playlist_id=al.playlist_id,
         )
         obj.mode = "download"
+        if al.artists:
+            obj.artists = al.artists
         # The picture that cover is: one YouTube Music changed since is
         # told apart at the next sync (albums_svc.ensure_album_cover)
         if cover_on_disk:
@@ -563,6 +567,10 @@ def _import_catalog(session: Session, doc: ExportDocument, user_id: Optional[int
             session, [album_id], artist_id=download_albums[album_id], user_id=user_id,
             origin=Origin.BULK,
         )
+
+    # Files from before they listed every artist (tasks.tag_artists)
+    if result.tracks_on_disk and not pending_jobs(session, "tag_artists", statuses=("queued",)):
+        enqueue_job(session, "tag_artists", origin=Origin.BULK, user_id=user_id, commit=False)
 
     return result
 

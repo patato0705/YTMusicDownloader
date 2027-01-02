@@ -20,7 +20,8 @@ import type { FilterTab } from '../components/ui/FilterTabs';
 import { EmptyState, ErrorBanner, LoadingState } from '../components/ui/PageStatus';
 import { PlaylistOptionsDialog } from '../components/playlists/PlaylistOptionsDialog';
 import { PlaylistBadges, usePlaylistStats } from '../components/playlists/PlaylistBadges';
-import { formatDuration, formatDurationLong, apiErrorMessage, createMemoryCache, artistPath, albumPath } from '../utils';
+import { ArtistLinks } from '../components/ArtistLinks';
+import { formatDuration, formatDurationLong, apiErrorMessage, artistNames, createMemoryCache, artistPath, albumPath } from '../utils';
 import { useHistoryState } from '../hooks/useHistoryState';
 import { Icon } from '../components/ui/icons';
 import { MediaTag } from '../components/ui/MediaTag';
@@ -453,20 +454,11 @@ export default function PlaylistImport(): JSX.Element {
   // A link inside a row opens its page without also expanding the row
   const stopRowToggle = (e: React.MouseEvent) => e.stopPropagation();
 
-  const artistLinks = (trackArtists: PlaylistTrack['artists']) => {
-    const named = trackArtists.filter((a) => a.name);
-    if (named.length === 0) return <span>{NONE}</span>;
-    return named.map((a, i) => (
-      <React.Fragment key={a.id || i}>
-        {i > 0 && ', '}
-        {a.id ? (
-          <Link to={artistPath(a.id)} onClick={stopRowToggle} className={linkClass}>{a.name}</Link>
-        ) : (
-          <span>{a.name}</span>
-        )}
-      </React.Fragment>
-    ));
-  };
+  const artistLinks = (trackArtists: PlaylistTrack['artists']) => (
+    artistNames(trackArtists)
+      ? <ArtistLinks artists={trackArtists} linkClassName={linkClass} onClick={stopRowToggle} />
+      : <span>{NONE}</span>
+  );
 
   const albumLink = (album: PlaylistTrack['album']) => {
     if (!album?.name) return <span>{NONE}</span>;

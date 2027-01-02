@@ -32,6 +32,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..models import Album, Artist, Exclusion
+from . import credits as credits_svc
 
 logger = logging.getLogger("services.exclusions")
 
@@ -151,6 +152,7 @@ def list_all(session: Session) -> Dict[str, List[Dict[str, Any]]]:
     artists = {a.id: a for a in session.scalars(
         select(Artist).where(Artist.id.in_([r.item_id for r in rows if r.kind == ARTIST]))
     )}
+    credited = credits_svc.album_artists(session, list(albums.values()))
     out: Dict[str, List[Dict[str, Any]]] = {"artists": [], "albums": []}
     for r in rows:
         if r.kind == ARTIST:
@@ -164,10 +166,12 @@ def list_all(session: Session) -> Dict[str, List[Dict[str, Any]]]:
             })
         else:
             album = albums.get(r.item_id)
+            artist_ref = {"id": r.artist_id, "name": r.artist_name} if r.artist_id else None
             out["albums"].append({
                 "id": r.item_id,
                 "title": album.title if album else r.name,
-                "artist": {"id": r.artist_id, "name": r.artist_name} if r.artist_id else None,
+                "artist": artist_ref,
+                "artists": (credited[album.id] if album else []) or ([artist_ref] if artist_ref else []),
                 "thumbnail": album.image_local if album else None,
                 "year": album.year if album else None,
                 "type": (album.type if album else None) or "Album",

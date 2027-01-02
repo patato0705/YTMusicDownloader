@@ -36,7 +36,10 @@ export interface LibraryAlbum {
   title: string;
   /** When YouTube Music stopped serving it: its files stay, nothing more is downloaded */
   removed_at: string | null;
+  /** The one it's filed under; null for a compilation */
   artist: { id: string; name: string } | null;
+  /** Everyone it's credited to */
+  artists: ArtistRef[];
   year: string | null;
   type: string;
   mode: AlbumMode;
@@ -128,6 +131,8 @@ export interface ExcludedAlbum {
   id: string;
   title: string;
   artist: { id: string; name: string | null } | null;
+  /** Everyone it's credited to */
+  artists: ArtistRef[];
   thumbnail: string | null;
   year: string | null;
   type: string;

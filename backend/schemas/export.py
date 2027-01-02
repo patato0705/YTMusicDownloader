@@ -136,6 +136,8 @@ class CatalogAlbum(BaseModel):
     folder: Optional[str] = Field(None, max_length=255)
     type: Optional[str] = Field(None, max_length=32)
     artist_id: Optional[str] = Field(None, max_length=64)
+    # Everyone it's credited to
+    artists: Optional[List[Dict[str, Optional[str]]]] = None
     playlist_id: Optional[str] = Field(None, max_length=255)
     year: Optional[str] = Field(None, max_length=16)
     image_local: Optional[str] = Field(None, max_length=2048)

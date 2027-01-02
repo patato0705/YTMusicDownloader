@@ -7,7 +7,7 @@ import { LyricsBadge } from './LyricsBadge';
 import { Modal } from './Modal';
 import { ErrorBanner } from './PageStatus';
 import { getTrackLyrics, updateTrackLyrics } from '../../api/tracks';
-import { apiErrorMessage, primaryArtistName } from '../../utils';
+import { apiErrorMessage, artistNames, primaryArtistName } from '../../utils';
 import type { Track } from '../../types';
 import { Icon } from './icons';
 
@@ -95,7 +95,7 @@ export const LyricsModal: React.FC<LyricsModalProps> = ({ track, canEdit, onClos
   return (
     <Modal
       title={track.title}
-      subtitle={primaryArtistName(track) || t('common.unknownArtist')}
+      subtitle={artistNames(track.artists) || t('common.unknownArtist')}
       headerExtra={<LyricsBadge kind={track.lyrics} pending={track.lyrics_pending} />}
       onClose={onClose}
       dismissible={!dirty && !saving}

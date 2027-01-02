@@ -126,7 +126,8 @@
       "sync_artist": "アーティストの同期",
       "sync_chart": "チャートの同期",
       "import_album": "アルバムのインポート",
-      "find_video_songs": "MV の曲検索"
+      "find_video_songs": "MV の曲検索",
+      "tag_artists": "アーティストタグ"
     }
   },
   "settings": {

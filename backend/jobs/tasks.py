@@ -17,6 +17,7 @@ Task types:
 - sync_chart: Follow a chart's top artists
 - sync_playlist: Scan a playlist added to the library
 - find_video_songs: Look up the songs of a playlist's music videos (for its page)
+- tag_artists: List every artist in the tags of files written before they did
 - fetch_genres: Look up an artist's and its albums' genres (MusicBrainz, Deezer)
 """
 from __future__ import annotations
@@ -43,6 +44,7 @@ from ..services import albums as albums_svc
 from ..services import artist_ids
 from ..services import artists as artists_svc
 from ..services import charts as charts_svc
+from ..services import credits as credits_svc
 from ..services import exclusions as exclusions_svc
 from ..services import folders as folders_svc
 from ..services import genres as genres_svc
@@ -261,14 +263,15 @@ def _download_track(session: Session, track_id: str, *, origin: str) -> Dict[str
         return {"ok": True, "file_path": track.file_path, "skipped": True}
 
     album = track.album
-    artist = album.artist if album else None
     album_id = album.id if album else None
+    tagged_artists = credits_svc.file_artists(session, album, [track])[track_id]
     genres = list(album.genres or []) if album else []
     # The album's first file names its folder, committed below with the status
     dest_dir = folders_svc.album_dir(session, album) if album else config.MUSIC_DIR / "Unknown" / "Unknown Album"
     metadata = {
         "dest_dir": dest_dir,
-        "artist_name": artist.name if artist else None,
+        "artists": tagged_artists.artists,
+        "album_artist": tagged_artists.album_artist,
         "album_name": album.title if album else None,
         "track_title": track.title,
         "track_number": track.track_number,
@@ -322,7 +325,7 @@ def _download_track(session: Session, track_id: str, *, origin: str) -> Dict[str
 
     if album and moved_cover:
         # album.nfo was written while the cover was still in COVERS_DIR
-        nfo_mod.write_album_nfo(album, album.artist, dest_dir)
+        nfo_mod.write_album_nfo(album, credits_svc.album_artist_name(session, album), dest_dir)
 
     # Genres found while this track was downloading: the genre lookup only
     # re-tags tracks that were already done, so this one catches up. Read
@@ -335,17 +338,16 @@ def _download_track(session: Session, track_id: str, *, origin: str) -> Dict[str
         except Exception:
             logger.exception("Failed to re-tag genres of track %s", track_id)
 
-    # Same for its artist renamed meanwhile (sync_artist re-tags the tracks
-    # that were already done)
-    if album_id and metadata["artist_name"]:
-        try:
-            current_name = session.execute(
-                select(Artist.name).join(Album, Album.artist_id == Artist.id).where(Album.id == album_id)
-            ).scalar()
-            if current_name and current_name != metadata["artist_name"]:
-                embed_mod.set_artist(file_path, current_name)
-        except Exception:
-            logger.exception("Failed to re-tag the artist of track %s", track_id)
+    # Same for an artist renamed, or the credits changed, meanwhile
+    # (sync_artist and import_album re-tag the tracks that were already done)
+    try:
+        session.expire_all()
+        wanted = credits_svc.file_artists(session, album, [track])[track_id]
+        if wanted != tagged_artists:
+            embed_mod.set_artists(file_path, *wanted)
+    except Exception:
+        logger.exception("Failed to re-tag the artists of track %s", track_id)
+        session.rollback()
 
     # Playlists listing this song: their M3U gains it
     try:
@@ -678,6 +680,9 @@ def import_album(
             embed_mod.set_tags(path, **tags)
         if result["cover_changed"]:
             albums_svc.embed_album_cover(session, result["album_id"])
+        # Before its downloads are queued: one running would hold it back
+        if not folders_svc.file_compilation(session, session.get(Album, result["album_id"])):
+            return {"ok": False, "error": "its folder can't be moved yet", "retry_delay_seconds": 300}
         queued = albums_svc.complete_import(session, result["album_id"], origin=Origin(origin))
     except albums_svc.ArtistDeleted:
         session.rollback()
@@ -906,28 +911,73 @@ def _follow_artist_rename(session: Session, artist: Artist, old_name: str) -> No
     The artist has a new name: renamed on YouTube Music, or first named from
     an album page that spells it differently (services/albums.py). Its files
     catch up: the album.nfo of each album on disk and the artist tags of its
-    downloaded tracks. Its folders keep their names (services/folders.py), and
-    every sync rewrites artist.nfo anyway. Tracks still downloading tag
-    themselves when they finish (download_track). Errors are logged, not raised.
+    downloaded tracks, and of those it's a guest on. Its folders keep their
+    names (services/folders.py), and every sync rewrites artist.nfo anyway.
+    Tracks still downloading tag themselves when they finish
+    (download_track). Errors are logged, not raised.
     """
     try:
-        nfos = 0
-        for album in session.query(Album).filter(Album.artist_id == artist.id).all():
-            folder = folders_svc.existing_album_dir(album)
-            if folder and folder.is_dir() and nfo_mod.write_album_nfo(album, artist, folder):
-                nfos += 1
-        paths = session.execute(
-            select(Track.file_path)
-            .join(Album, Album.id == Track.album_id)
-            .where(Album.artist_id == artist.id, Track.status == "done", Track.file_path.is_not(None))
-        ).scalars().all()
-        retagged = sum(embed_mod.set_artist(path, artist.name) for path in paths)
+        nfos = retagged = 0
+        for album in credits_svc.albums_crediting(session, artist.id):
+            if album.artist_id == artist.id:
+                folder = folders_svc.existing_album_dir(album)
+                if folder and folder.is_dir() and nfo_mod.write_album_nfo(album, artist.name, folder):
+                    nfos += 1
+            retagged += _tag_album_artists(session, album)
         logger.info(
-            "Artist %s renamed from %r to %r: %s album.nfo rewritten, %s of %s tracks re-tagged",
-            artist.id, old_name, artist.name, nfos, retagged, len(paths),
+            "Artist %s renamed from %r to %r: %s album.nfo rewritten, %s tracks re-tagged",
+            artist.id, old_name, artist.name, nfos, retagged,
         )
     except Exception:
         logger.exception("Failed to bring the files of artist %s up to its new name", artist.id)
+
+
+def _tag_album_artists(session: Session, album: Album) -> int:
+    """Bring the artist tags of an album's files up to who it's credited to. Returns how many were written."""
+    tracks = session.query(Track).filter(
+        Track.album_id == album.id, Track.status == "done", Track.file_path.is_not(None),
+    ).all()
+    wanted = credits_svc.file_artists(session, album, tracks)
+    session.commit()  # no transaction while writing files
+    return sum(embed_mod.set_artists(t.file_path, *wanted[t.id]) for t in tracks)
+
+
+# ============================================================================
+# TASK: TAG ARTISTS
+# ============================================================================
+
+def tag_artists(session: Session, *, origin: str) -> Dict[str, Any]:
+    """
+    Bring the artist tags of every file in the library up to who it's
+    credited to: files used to name their album's artist alone. Queued once
+    by migration 0003, and after a backup's catalog was restored. Nothing is
+    downloaded, files already right aren't written, and starting over after
+    a restart costs little.
+
+    An album without an artist whose credits were never kept also gets an
+    import, which reads them: a compilation is then tagged and filed under
+    "Various Artists".
+    """
+    album_ids = session.scalars(
+        select(Album.id).where(Album.id.in_(
+            select(Track.album_id).where(Track.status == "done", Track.file_path.is_not(None))
+        )).order_by(Album.id)
+    ).all()
+    unread: List[str] = []
+    retagged = 0
+    for album_id in album_ids:
+        album = session.get(Album, album_id)
+        if album is None:
+            continue
+        if album.artist_id is None and not album.artists and album.mode == "download":
+            unread.append(album_id)
+        retagged += _tag_album_artists(session, album)
+        session.expunge_all()  # a whole library would stay in memory
+
+    imports = subs_svc.queue_album_imports(session, unread, origin=Origin(origin))
+    session.commit()
+    logger.info("Artist tags: %s files of %s albums re-tagged, %s albums to read again", retagged, len(album_ids), imports)
+    return {"ok": True, "albums": len(album_ids), "files_retagged": retagged, "imports_queued": imports}
 
 
 # ============================================================================
@@ -1068,7 +1118,7 @@ def fetch_genres(session: Session, artist_id: str, *, origin: str) -> Dict[str, 
         for album in session.query(Album).filter(Album.id.in_(list(changed))).all():
             album_folder = folders_svc.existing_album_dir(album)
             if album_folder and album_folder.is_dir():
-                nfo_mod.write_album_nfo(album, artist, album_folder)
+                nfo_mod.write_album_nfo(album, artist.name, album_folder)
         done_tracks = session.query(Track).filter(
             Track.album_id.in_(list(changed)),
             Track.status == "done",
@@ -1110,6 +1160,7 @@ _TASK_MAP = {
     "download_track": download_track,
     "download_lyrics": download_lyrics,
     "import_album": import_album,
+    "tag_artists": tag_artists,
     "sync_artist": sync_artist,
     "sync_chart": sync_chart,
     "fetch_genres": fetch_genres,

@@ -18,8 +18,8 @@ export interface SearchAlbum {
   id: string;
   title: string;
   thumbnail: string | null;
-  artist: string;
-  artist_id: string | null;
+  /** Everyone it's credited to */
+  artists: ArtistRef[];
   year: string | null;
   /** "Album", "Single", "EP" */
   type: string;

@@ -1,7 +1,7 @@
 // src/pages/Album.tsx
 import { useEffect, useRef, useState } from 'react';
 import type { JSX } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useI18n } from '../contexts/I18nContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useJobActivity } from '../contexts/JobActivityContext';
@@ -9,6 +9,7 @@ import { getAlbum, downloadAlbum, retryAlbum } from '../api/albums';
 import type { AlbumPage } from '../api/albums';
 import { deleteLibraryAlbum } from '../api/library';
 import { getImageUrl } from '../api/media';
+import { ArtistLinks } from '../components/ArtistLinks';
 import { albumTypeKey } from '../components/MediaCard';
 import { Artwork } from '../components/ui/Artwork';
 import { Button } from '../components/ui/Button';
@@ -22,7 +23,7 @@ import { GenreChips } from '../components/ui/GenreChips';
 import { TrackStatusBadge } from '../components/ui/TrackStatusBadge';
 import { EmptyState, ErrorBanner, LoadingState } from '../components/ui/PageStatus';
 import { ExclusionNote } from '../components/ui/ExclusionNote';
-import { formatDuration, primaryArtistName, apiErrorMessage, artistPath } from '../utils';
+import { formatDuration, artistNames, apiErrorMessage } from '../utils';
 import type { Track } from '../types';
 import { Icon } from '../components/ui/icons';
 import { TH_CLASS } from '../components/ui/tableStyles';
@@ -227,17 +228,10 @@ export default function Album(): JSX.Element {
             <div className="flex-1 min-w-0 w-full">
               <h1 className="text-3xl md:text-5xl font-bold tracking-tight text-foreground mb-2 md:mb-3 wrap-break-word">{album.title}</h1>
 
-              {album.artist?.name && (
-                album.artist.id ? (
-                  <Link
-                    to={artistPath(album.artist.id)}
-                    className="block w-fit max-w-full wrap-break-word mx-auto md:mx-0 text-lg md:text-xl text-accent-600 dark:text-accent-400 hover:underline mb-4 transition-colors"
-                  >
-                    {album.artist.name}
-                  </Link>
-                ) : (
-                  <p className="text-lg md:text-xl text-accent-600 dark:text-accent-400 mb-4">{album.artist.name}</p>
-                )
+              {artistNames(album.artists) && (
+                <p className="wrap-break-word text-lg md:text-xl text-accent-600 dark:text-accent-400 mb-4">
+                  <ArtistLinks artists={album.artists} linkClassName="hover:underline" />
+                </p>
               )}
 
               <GenreChips genres={album.genres} className="justify-center md:justify-start mb-4" />
@@ -346,12 +340,20 @@ export default function Album(): JSX.Element {
                           }`}>
                             {track.title}
                           </div>
+                          {/* No artist column below lg: named here when they aren't just the album's */}
+                          {artistNames(track.artists) !== artistNames(album.artists) && (
+                            <div className="lg:hidden text-xs text-muted-foreground mt-0.5">
+                              <ArtistLinks artists={track.artists} />
+                            </div>
+                          )}
                           <div className="sm:hidden text-xs text-muted-foreground font-mono mt-0.5">
                             {formatDuration(track.duration)}
                           </div>
                         </td>
                         <td className="px-3 md:px-6 py-4 text-sm text-muted-foreground hidden lg:table-cell">
-                          {primaryArtistName(track) || t('common.unknownArtist')}
+                          {artistNames(track.artists)
+                            ? <ArtistLinks artists={track.artists} />
+                            : t('common.unknownArtist')}
                         </td>
                         <td className="px-3 md:px-6 py-4 text-sm text-muted-foreground text-right font-mono hidden sm:table-cell">
                           {formatDuration(track.duration)}

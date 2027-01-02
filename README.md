@@ -45,7 +45,7 @@ It runs as a single Docker container, has a web UI for desktop and phone, and is
 
 - **[Synced lyrics](#lyrics)** from [LRCLIB](https://lrclib.net), or from YouTube Music itself when LRCLIB has none, saved as `.lrc` files. Missing lyrics are retried daily, plain ones upgraded to synced when they appear, instrumentals recognised. You can also edit them by hand.
 - **Best audio, untouched**: the best stream YouTube Music serves, saved as is with no re-encoding (Opus as `.opus`, or AAC as `.m4a` when that ranks higher, for instance with a Premium account's cookies).
-- **Full tags**: title, album, artist, album artist, track number, year, genres and embedded cover art.
+- **Full tags**: title, album, every artist of the track, album artist, track number, year, genres and embedded cover art.
 - **[Genres](#genres)** from [MusicBrainz](https://musicbrainz.org) (specific, community-voted) with [Deezer](https://www.deezer.com) as a fallback. No account or API key needed.
 - **[Stays in step with YouTube Music](#keeping-in-step-with-youtube-music)**: added tracks, new titles, reissues, removals and new covers reach the library.
 
@@ -199,7 +199,7 @@ Exclusions are part of [backups](#backup-and-migration).
 Albums in the library keep following YouTube Music. Every artist sync (followed artists, and light-mode artists with an album in the library) also re-reads that artist's downloaded albums once a month:
 
 - tracks added on YouTube Music are downloaded;
-- changed titles, track numbers, album titles and years are written to the files' tags;
+- changed titles, artists, track numbers, album titles and years are written to the files' tags;
 - a track YouTube Music no longer lists is marked *Removed* on the album page: its file stays in the library, it's just never downloaded again;
 - renamed artists get their files re-tagged at their next sync;
 - a cover YouTube Music changed replaces `cover.jpg` and the art embedded in the files (only a changed cover is downloaded).
@@ -336,9 +336,13 @@ data/
 │       ├── 01 - Track Title.lrc
 │       ├── 02 - Track Title.opus
 │       └── ...
+├── Various Artists/             (compilations YouTube Music credits to no one artist)
+│   └── Album Title/
 └── Playlists/
     └── Playlist Title.m3u8      (only for playlists with an M3U file)
 ```
+
+**Several artists**: a song by several artists lists each of them in its artist tag, one value per artist, so Jellyfin links it to every one. Its album is filed under one of them, usually the first credited, who is also its album artist: an album is never split up. Songs of a compilation are tagged with their own artists, and *Various Artists* as the album artist.
 
 ### Updating
 

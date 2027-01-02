@@ -8,6 +8,7 @@ export {
   getAlbumStatus,
   getArtistStatus,
   categorizeAlbums,
+  artistNames,
   primaryArtistName,
   formatDuration,
   formatDurationLong,
