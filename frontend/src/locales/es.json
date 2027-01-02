@@ -118,7 +118,7 @@
     "charts": "Listas de éxitos",
     "admin": "Panel de administración",
     "main": "Navegación principal",
-    "activeJobs": "{count} activas",
+    "activeJobs": "{count} en curso",
     "rateLimited": "YouTube ha limitado las solicitudes: descargas en pausa hasta las {time}",
     "jobTypes": {
       "download_track": "canciones",
@@ -205,7 +205,7 @@
     "unfollowMessage": "Sus nuevos lanzamientos ya no se descargarán, y ninguna lista de éxitos ni playlist volverá a seguirlo (seguirlo a mano sí). Lo que ya está descargado se queda.",
     "like": "Me gusta",
     "unlike": "Quitar Me gusta",
-    "likeError": "No se pudieron actualizar tus artistas favoritos",
+    "likeError": "No se pudieron actualizar los artistas que te gustan",
     "albums": "Álbumes",
     "singles": "Sencillos y EP",
     "noAlbums": "Todavía no hay álbumes",
@@ -408,7 +408,7 @@
         "source": {
           "artist": "Un artista seguido",
           "playlist": "Una playlist",
-          "own": "Seguido por sí solo"
+          "own": "Seguido por separado"
         },
         "follow": {
           "full": "Seguimiento completo",
@@ -424,6 +424,7 @@
       },
       "hints": {
         "missingTracks": "Faltan {count} de {total} canciones",
+        "missingTracks_one": "Falta {count} de {total} canciones",
         "failedTracks": "{count} canciones con error",
         "failedTracks_one": "1 canción con error",
         "missingLyrics": "{count} canciones sin letra",
@@ -827,7 +828,7 @@
         "tracksToDownload": "Canciones que descargar",
         "usersCreated": "Usuarios que crear",
         "usersSkipped": "Usuarios omitidos (ya existen)",
-        "likesAdded": "Artistas que te gustan que añadir",
+        "likesAdded": "Artistas con Me gusta que añadir",
         "dismissedAdded": "Recomendaciones descartadas que añadir",
         "settingsApplied": "Ajustes que aplicar",
         "settingsIgnored": "Ajustes ignorados (desconocidos)",
@@ -841,7 +842,7 @@
         "settings_ignored": "Esta versión no reconoce algunos ajustes, y se ignoraron.",
         "invalid_setting": "Un ajuste tiene un valor no válido y se ignoró.",
         "users_skipped": "Algunos usuarios ya existen aquí: sus cuentas no se tocaron, solo se añadieron los artistas que les gustan y sus recomendaciones descartadas.",
-        "likes_skipped": "Algunos artistas que les gustan no están en esta biblioteca y se omitieron.",
+        "likes_skipped": "Algunos artistas con Me gusta no están en esta biblioteca y se omitieron.",
         "invalid_chart": "No se pudo crear una suscripción a una lista de éxitos.",
         "administrators_created": "Este archivo crea cuentas de administrador. Quien lo hizo conoce sus contraseñas: impórtalo solo si confías en su origen."
       }
@@ -926,6 +927,7 @@
       "once": "Una vez",
       "available": "{available} de {songs} canciones en la biblioteca",
       "skipped": "{count} omitidas",
+      "skipped_one": "{count} omitida",
       "lastScan": "Último análisis: {when}",
       "scanning": "Analizando…",
       "lastError": "El último análisis falló: {error}",
@@ -950,7 +952,7 @@
       "bodyVisitor": "Aquí tienes un vistazo rápido. Tu cuenta puede explorar la biblioteca, leer las letras y ver las listas de éxitos; un administrador puede permitirte añadir música. Primero, configura la aplicación a tu gusto:",
       "language": "Idioma",
       "theme": "Tema",
-      "note": "Se guarda en este navegador. Cámbialos cuando quieras desde la barra superior, o desde el menú de la cuenta en el móvil."
+      "note": "Se guardan en este navegador. Cámbialos cuando quieras desde la barra superior, o desde el menú de la cuenta en el móvil."
     },
     "follow": {
       "title": "Sigue a un artista o llévate un álbum",
@@ -985,7 +987,7 @@
     "charts": {
       "title": "Lo que es tendencia",
       "body": "La página Listas de éxitos muestra los artistas más escuchados de los países que se siguen aquí, con una marca en los que ya están en la biblioteca.",
-      "bodyAdmin": "Sigue la lista de éxitos de un país desde el panel de administración: sus artistas del top se siguen por ti y se mantienen al día a medida que cambia la lista. Todos la ven en la página Listas de éxitos."
+      "bodyAdmin": "Sigue la lista de éxitos de un país desde el panel de administración: sus artistas del top se siguen automáticamente y se mantienen al día a medida que cambia la lista. Todos la ven en la página Listas de éxitos."
     },
     "admin": {
       "title": "Administrar la instancia",
