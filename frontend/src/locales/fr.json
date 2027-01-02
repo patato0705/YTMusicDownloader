@@ -577,6 +577,10 @@
             "label": "Téléchargements simultanés max.",
             "description": "Titres téléchargés depuis YouTube en même temps. Les métadonnées et les paroles sont déjà traitées en parallèle ; ceci n'ajoute que des flux de téléchargement, et chaque flux supplémentaire depuis une même IP augmente le risque de limitation. Appliqué sans redémarrage ; le plafond est la variable d'environnement DOWNLOAD_WORKERS."
           },
+          "min_interval_seconds": {
+            "label": "Temps minimum entre deux téléchargements",
+            "description": "Secondes entre le début d'un téléchargement et le début du suivant, comptées pour tous les workers ensemble. Exemple : à 15, environ 240 titres par heure au total, que 1 ou 3 se téléchargent en même temps. Des workers supplémentaires n'aident que si un titre met plus longtemps que cela à se télécharger. Après une période calme, les 20 premiers titres partent sans attendre : un seul album reste donc rapide. Une valeur plus haute réduit le risque de blocage par YouTube ; 0 désactive l'attente."
+          },
           "rate_limit_pause_minutes": {
             "label": "Pause après limitation",
             "description": "Minutes pendant lesquelles tous les téléchargements s'arrêtent quand YouTube nous limite ou nous soupçonne d'être un robot, pour que les autres workers ne transforment pas une limite temporaire en bannissement. Double à chaque pause consécutive (jusqu'à 16x) jusqu'au prochain téléchargement réussi."

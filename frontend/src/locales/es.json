@@ -577,6 +577,10 @@
             "label": "Descargas simultáneas máximas",
             "description": "Canciones que se descargan de YouTube a la vez. Los metadatos y las letras ya se obtienen en paralelo; esto solo añade flujos de descarga, y cada uno extra desde una misma IP aumenta el riesgo de que limiten las solicitudes. Se aplica sin reiniciar; el máximo lo fija la variable de entorno DOWNLOAD_WORKERS."
           },
+          "min_interval_seconds": {
+            "label": "Tiempo mínimo entre descargas",
+            "description": "Segundos entre el inicio de una descarga y el inicio de la siguiente, contados para todos los procesos juntos. Ejemplo: con 15, unas 240 canciones por hora en total, tanto si se descarga 1 a la vez como 3. Más procesos solo ayudan cuando una canción tarda más que esto en descargarse. Tras un rato sin descargas, las 20 primeras canciones empiezan sin esperar, así que un solo álbum sigue siendo rápido. Un valor más alto reduce el riesgo de que YouTube bloquee las descargas; 0 lo desactiva."
+          },
           "rate_limit_pause_minutes": {
             "label": "Pausa por límite de solicitudes",
             "description": "Minutos durante los que se detienen todas las descargas cuando YouTube limita las solicitudes o pide verificar que no somos un bot, para que los demás procesos no conviertan un límite temporal en un bloqueo. Se duplica en cada pausa consecutiva (hasta 16x) hasta que una descarga vuelva a funcionar."

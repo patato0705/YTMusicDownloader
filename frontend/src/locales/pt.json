@@ -578,6 +578,10 @@
             "label": "Máximo de downloads simultâneos",
             "description": "Faixas baixadas do YouTube ao mesmo tempo. Metadados e letras já rodam em paralelo; isto só adiciona fluxos de download, e cada um a mais a partir de um único IP aumenta a chance de ter as requisições limitadas. Vale sem reiniciar; o teto é a variável de ambiente DOWNLOAD_WORKERS."
           },
+          "min_interval_seconds": {
+            "label": "Tempo mínimo entre downloads",
+            "description": "Segundos entre o início de um download e o início do seguinte, contados para todos os processos juntos. Exemplo: com 15, cerca de 240 faixas por hora no total, seja baixando 1 ou 3 ao mesmo tempo. Mais processos só ajudam quando uma faixa demora mais do que isso para baixar. Depois de um período sem downloads, as 20 primeiras faixas começam sem esperar, então um único álbum continua rápido. Um valor maior reduz o risco de bloqueio pelo YouTube; 0 desativa."
+          },
           "rate_limit_pause_minutes": {
             "label": "Pausa por limite de requisições",
             "description": "Minutos em que todos os downloads param quando o YouTube limita as requisições ou pede verificação anti-bot, para que os outros processos não transformem um limite temporário em bloqueio. Dobra a cada pausa consecutiva (até 16x) até um download dar certo de novo."
