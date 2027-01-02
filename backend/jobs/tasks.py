@@ -539,6 +539,9 @@ def _download_lyrics(session: Session, track_id: str, mode: str) -> Dict[str, An
     audio_path = Path(track.file_path)
     if not audio_path.exists():
         return {"ok": False, "error": f"Audio file not found: {track.file_path}"}
+    # Written by hand while this job waited for its next try (routers/tracks.py)
+    if mode == "normal" and track.lyrics and audio_path.with_suffix(".lrc").exists():
+        return {"ok": True, "message": "Already has lyrics"}
 
     track_name = track.title or ""
     artist_name = (track.artists[0].get("name") or "") if track.artists else ""

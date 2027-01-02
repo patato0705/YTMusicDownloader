@@ -459,8 +459,10 @@ def _import_catalog(session: Session, doc: ExportDocument, user_id: Optional[int
     # it into an export) and sync_artist rebuilds them, covers included.
     download_albums: Dict[str, Optional[str]] = {}
     albums_needing_import: set[str] = set()
+    # Deleted from this library since the backup: they stay out
+    blocked_albums = exclusions_svc.blocked_album_ids(session, {al.id: al.artist_id for al in catalog.albums})
     for al in catalog.albums:
-        if al.mode != "download":
+        if al.mode != "download" or al.id in blocked_albums:
             continue
         # An artist missing from the document can't be pointed at (foreign
         # key): its import_album finds the album's artist instead

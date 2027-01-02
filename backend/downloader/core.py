@@ -121,6 +121,8 @@ def download_track_by_videoid(
         dest_dir.mkdir(parents=True, exist_ok=True)
         title = safe_name(track_title or f"track_{video_id}")
         filename = f"{track_number:02d} - {title}" if track_number and track_number > 0 else title
+        # Room for the time added below when the name is taken, and the extension
+        filename = fit_name(filename, len(f"_{int(time.time())}{downloaded.suffix}"))
         dest_path = dest_dir / f"{filename}{downloaded.suffix}"
         if dest_path.exists():
             dest_path = dest_dir / f"{filename}_{int(time.time())}{downloaded.suffix}"
