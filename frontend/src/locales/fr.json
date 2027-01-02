@@ -166,7 +166,7 @@
     "noResults": "Aucun résultat trouvé",
     "searchError": "Erreur de recherche",
     "startSearch": "Commencez votre recherche",
-    "startSearchDescription": "Entrez un nom d'artiste, un titre d'album ou une chanson pour découvrir de la nouvelle musique sur YouTube Music",
+    "startSearchDescription": "Entrez un nom d'artiste, d'album ou de titre pour découvrir de la nouvelle musique sur YouTube Music",
     "noResultsFor": "Aucun résultat pour « {query} »",
     "tryDifferentKeywords": "Essayez d'autres mots-clés ou vérifiez l'orthographe",
     "sections": {
@@ -207,7 +207,7 @@
     "unlike": "Je n'aime plus",
     "likeError": "Impossible de mettre à jour vos artistes aimés",
     "albums": "Albums",
-    "singles": "Singles & EPs",
+    "singles": "Singles & EP",
     "noAlbums": "Aucun album pour le moment",
     "noAlbumsDescription": "Cet artiste n'a encore aucun album dans notre base de données.",
     "notFound": "Artiste introuvable",
@@ -222,8 +222,8 @@
     "namesakes": "Artistes portant ce nom",
     "noNamesakes": "Aucun artiste de ce nom sur YouTube Music.",
     "notAnArtist": "C'est une chaîne YouTube, pas un artiste : il n'y a rien à suivre.",
-    "chartFollow": "Suivi à cause des charts {charts}. Une fois sorti de ceux-ci depuis un moment, les charts ne suivent plus cet artiste (réglable dans Administration > Charts) ; aimer l'artiste le garde.",
-    "chartFollow_one": "Suivi à cause du chart {charts}. Une fois sorti de celui-ci depuis un moment, le chart ne suit plus cet artiste (réglable dans Administration > Charts) ; aimer l'artiste le garde."
+    "chartFollow": "Suivi à cause des charts {charts}. Une fois l'artiste sorti de ces charts depuis un moment, ils ne le suivent plus (réglable dans Administration > Charts) ; aimer l'artiste le garde.",
+    "chartFollow_one": "Suivi à cause du chart {charts}. Une fois l'artiste sorti de ce chart depuis un moment, celui-ci ne le suit plus (réglable dans Administration > Charts) ; aimer l'artiste le garde."
   },
   "album": {
     "album": "Album",
@@ -497,7 +497,7 @@
     "numberOfArtists": "Nombre d'artistes à suivre",
     "top": "Top",
     "storageWarning": "Des nombres plus élevés suivent plus d'artistes mais nécessitent plus de stockage et de temps de synchronisation",
-    "disabled": "La fonctionnalité Charts est actuellement désactivée. Un administrateur peut l'activer depuis le panneau d'administration.",
+    "disabled": "La fonctionnalité Charts est actuellement désactivée. Un administrateur peut l'activer depuis l'administration.",
     "keepWeeks": {
       "column": "Ne plus suivre après",
       "label": "Ne plus suivre ses artistes après",
@@ -589,7 +589,7 @@
           },
           "synced_lyrics_only": {
             "label": "Paroles synchronisées uniquement",
-            "description": "Ne conserver que les paroles synchronisées ; les paroles simples (non synchronisées) sont rejetées et réessayées plus tard."
+            "description": "Ne conserver que les paroles synchronisées ; les paroles en texte brut (non synchronisées) sont rejetées et réessayées plus tard."
           },
           "genres_enabled": {
             "label": "Recherche des genres",
@@ -639,7 +639,7 @@
       },
       "cookies": {
         "label": "Cookies de compte YouTube",
-        "description": "Un fichier cookies.txt exporté depuis un navigateur connecté à un compte YouTube (utilisez un compte jetable, pas votre compte principal). Servi uniquement pour récupérer les titres soumis à une limite d'âge ; jamais pour les téléchargements ordinaires ni pour contourner une limitation, le compte ne voit donc qu'une poignée de requêtes.",
+        "description": "Un fichier cookies.txt exporté depuis un navigateur connecté à un compte YouTube (utilisez un compte jetable, pas votre compte principal). Utilisé uniquement pour récupérer les titres soumis à une limite d'âge ; jamais pour les téléchargements ordinaires ni pour contourner une limitation, le compte ne voit donc qu'une poignée de requêtes.",
         "none": "Aucun cookie de compte importé : les titres soumis à une limite d'âge échoueront.",
         "present": "Importé : {count} cookies, {date}",
         "upload": "Importer cookies.txt",
@@ -716,7 +716,7 @@
         "title": "Ce que chaque rôle peut faire",
         "visitor": "Lecture seule (rôle par défaut des nouveaux comptes). Peut parcourir la bibliothèque, les artistes, les albums, les charts et les paroles, mais ne peut rien modifier.",
         "member": "Tout ce qu'un visiteur peut faire, plus : suivre et ne plus suivre des artistes, télécharger des albums, et ajouter, modifier ou supprimer des paroles.",
-        "administrator": "Tout ce qu'un membre peut faire, plus : supprimer des albums et des artistes, et gérer le panneau d'administration (utilisateurs, abonnements aux charts et paramètres de l'application)."
+        "administrator": "Tout ce qu'un membre peut faire, plus : supprimer des albums et des artistes, et gérer l'administration (utilisateurs, abonnements aux charts et paramètres de l'application)."
       }
     },
     "charts": {
@@ -890,10 +890,10 @@
     "unavailable": "Impossible de lire cette playlist. Elle n'existe pas, est privée, ou YouTube Music ne répond pas pour le moment.",
     "skippedNote": "{count} titres ne peuvent pas être importés",
     "skippedNote_one": "{count} titre ne peut pas être importé",
-    "skippedUploads": "Mises en ligne ({count}) : ce ne sont pas des morceaux. Elles créditent la chaîne YouTube qui les a publiées, pas un artiste.",
-    "skippedNoSong": "Sans album ({count}) : vidéos dont YouTube Music n'a pas le morceau.",
-    "songsPending": "Recherche des morceaux de {count} clips...",
-    "songsPending_one": "Recherche du morceau de {count} clip...",
+    "skippedUploads": "Mises en ligne ({count}) : pas des titres musicaux. Elles créditent la chaîne YouTube qui les a publiées, pas un artiste.",
+    "skippedNoSong": "Sans album ({count}) : vidéos qui ne correspondent à aucun titre sur YouTube Music.",
+    "songsPending": "Recherche des titres correspondant à {count} clips...",
+    "songsPending_one": "Recherche du titre correspondant à {count} clip...",
     "skippedNoArtist": "Aucun artiste crédité ({count})",
     "options": {
       "addTitle": "Ajouter la playlist à la bibliothèque",
@@ -987,7 +987,7 @@
     "charts": {
       "title": "Les tendances",
       "body": "La page Charts montre les artistes en tête des pays suivis ici, avec une coche sur ceux déjà dans la bibliothèque.",
-      "bodyAdmin": "Suivez le chart d'un pays depuis l'administration : ses meilleurs artistes sont suivis pour vous, et mis à jour au fil du classement. Tout le monde le voit sur la page Charts."
+      "bodyAdmin": "Suivez le chart d'un pays depuis l'administration : ses meilleurs artistes sont suivis pour vous, et mis à jour quand le chart change. Tout le monde le voit sur la page Charts."
     },
     "admin": {
       "title": "Gérer l'instance",
@@ -996,7 +996,7 @@
         "users": "Créer des comptes, attribuer des rôles, réinitialiser des mots de passe",
         "charts": "Les pays dont les meilleurs artistes sont suivis",
         "settings": "Inscriptions, planification, téléchargements, paroles, genres et plus",
-        "backup": "Exporter la bibliothèque, les utilisateurs et les réglages, ou les restaurer"
+        "backup": "Exporter la bibliothèque, les utilisateurs et les paramètres, ou les restaurer"
       }
     },
     "done": {
@@ -1006,7 +1006,7 @@
       "library": "Tout ce qui a été téléchargé",
       "playlist": "Suivre les artistes d'une playlist, ou télécharger ses albums",
       "charts": "Les meilleurs artistes des pays suivis",
-      "admin": "Utilisateurs, planification, réglages et sauvegardes"
+      "admin": "Utilisateurs, planification, paramètres et sauvegardes"
     }
   },
   "errorBoundary": {
