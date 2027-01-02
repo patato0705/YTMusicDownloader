@@ -126,7 +126,8 @@
       "sync_artist": "artist syncs",
       "sync_chart": "chart syncs",
       "import_album": "album imports",
-      "find_video_songs": "music video lookups"
+      "find_video_songs": "music video lookups",
+      "tag_artists": "artist tags"
     }
   },
   "settings": {

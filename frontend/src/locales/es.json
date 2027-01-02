@@ -126,7 +126,8 @@
       "sync_artist": "sincronizaciones de artistas",
       "sync_chart": "sincronizaciones de listas",
       "import_album": "importaciones de álbumes",
-      "find_video_songs": "búsquedas de videoclips"
+      "find_video_songs": "búsquedas de videoclips",
+      "tag_artists": "etiquetas de artistas"
     }
   },
   "settings": {
